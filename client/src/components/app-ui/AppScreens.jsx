@@ -5,8 +5,10 @@
 // Markets = candlesticks, Stock = line chart + RSI gauge, Tax = gains bars, Portfolio = allocation donut.
 
 import {
-  Plus, Search, CandlestickChart, ReceiptText, Wallet, PlayCircle, ChevronLeft, Bell, Download,
-} from "lucide-react";
+  IconPlus as Plus, IconSearch as Search, IconChartCandle as CandlestickChart, IconReceiptTax as ReceiptText,
+  IconWallet as Wallet, IconPlayerPlay as PlayCircle, IconChevronLeft as ChevronLeft, IconBell as Bell,
+  IconDownload as Download,
+} from "@tabler/icons-react";
 
 export const inr = (v, d = 0) =>
   "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });

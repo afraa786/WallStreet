@@ -1,9 +1,11 @@
 "use client";
 
 import {
-  CandlestickChart, TrendingUp, Star, Activity, Gauge, MessageSquareText,
-  ReceiptText, Scale, Clock, PieChart, LineChart, BellRing,
-} from "lucide-react";
+  IconChartCandle, IconTrendingUp, IconStar, IconBuildingBank,
+  IconActivity, IconGauge, IconMessage2, IconChartDots,
+  IconReceiptTax, IconScale, IconClockHour4, IconFileDownload,
+  IconChartPie, IconChartLine, IconBellRinging, IconWallet,
+} from "@tabler/icons-react";
 import PhoneScroll from "@/components/ui/phone-scroll";
 import { marketsScreen, stockScreen, taxScreen, portfolioScreen } from "@/components/app-ui/AppScreens";
 
@@ -12,7 +14,7 @@ function Features({ items }) {
     <ul className="ps-features">
       {items.map(([Icon, title, text]) => (
         <li key={title}>
-          <span className="ps-ico"><Icon size={18} strokeWidth={2} /></span>
+          <span className="ps-ico"><Icon size={22} stroke={1.75} /></span>
           <div><strong>{title}</strong><span>{text}</span></div>
         </li>
       ))}
@@ -24,13 +26,14 @@ const sections = [
   {
     id: "markets", tone: "beige",
     eyebrow: "Markets",
-    headline: "The whole market, at a glance.",
-    subline: "Nifty 50, Sensex and Bank Nifty up top, today's biggest movers and your own watchlist below. Everything on NSE and BSE in one screen.",
+    headline: "The market, at a glance.",
+    subline: "Indices, today's biggest movers and your own watchlist. Everything on NSE and BSE, in one screen.",
     screen: marketsScreen,
     items: [
-      [CandlestickChart, "Candlestick charts", "Day, week, month and year views for indices and every stock you follow."],
-      [TrendingUp, "Top gainers and losers", "See what is moving the market today."],
-      [Star, "Your watchlist", "Keep the stocks you care about one tap away."],
+      [IconBuildingBank, "Indices, live", "Nifty 50, Sensex and Bank Nifty with their day change, always at the top of the screen."],
+      [IconChartCandle, "Candlestick charts", "Day, week, month and year views for every index and stock you follow."],
+      [IconTrendingUp, "Top gainers and losers", "See which stocks are moving the market today, and by how much."],
+      [IconStar, "Your watchlist", "Keep the stocks you care about one tap away, with live price and day change for each."],
     ],
   },
   {
@@ -40,9 +43,10 @@ const sections = [
     subline: "WallStreet reads RSI, MACD, moving averages and Bollinger Bands for each stock, then tells you what they mean in plain English.",
     screen: stockScreen,
     items: [
-      [Activity, "Buy, sell or hold", "One clear signal and its strength, built from all the indicators together."],
-      [Gauge, "Momentum and risk", "Gauges that show how strong the move is and how bumpy the ride could be."],
-      [MessageSquareText, "The reason, explained", "Why the signal is what it is, without the jargon."],
+      [IconActivity, "Buy, sell or hold", "One clear signal and its strength, built from all the indicators together instead of one at a time."],
+      [IconGauge, "Momentum and risk", "Gauges that show how strong the move is and how bumpy the ride could be, on a simple 0 to 100 scale."],
+      [IconMessage2, "The reason, explained", "Why the signal is what it is, in a sentence or two, without the jargon."],
+      [IconChartDots, "Key stats", "52-week high and low, 20 and 50-day averages, P/E and market cap for every stock."],
     ],
   },
   {
@@ -52,9 +56,10 @@ const sections = [
     subline: "Log your trades and WallStreet works out your short and long-term capital gains for the year, with every step shown so you can check it.",
     screen: taxScreen,
     items: [
-      [ReceiptText, "STCG and LTCG, automatically", "Held 12 months or less: short-term at 20%. Longer: long-term at 12.5%, with the first ₹1.25 lakh a year tax-free."],
-      [Scale, "Losses set off for you", "Short-term losses reduce both kinds of gains; long-term losses reduce long-term gains."],
-      [Clock, "Wait or sell?", "The what-if planner shows the tax today and whether holding a little longer makes the gain long-term."],
+      [IconReceiptTax, "STCG and LTCG, automatically", "Held 12 months or less: short-term at 20%. Longer: long-term at 12.5%, with the first ₹1.25 lakh a year tax-free."],
+      [IconScale, "Losses set off for you", "Short-term losses reduce both kinds of gains; long-term losses reduce long-term gains."],
+      [IconClockHour4, "Wait or sell?", "The what-if planner shows the tax if you sell today, and whether holding a little longer makes the gain long-term."],
+      [IconFileDownload, "Year-end report", "Download a capital gains report for the financial year with every trade and the full calculation."],
     ],
   },
   {
@@ -64,9 +69,10 @@ const sections = [
     subline: "See how your portfolio is split, what you have invested and how much you are up, and get an email the moment a price crosses your target.",
     screen: portfolioScreen,
     items: [
-      [PieChart, "Allocation at a glance", "How much of your money sits in each stock."],
-      [LineChart, "Profit and loss", "Total invested, overall P&L and today's change."],
-      [BellRing, "Price alerts", "Set a price above or below and get an email when it is crossed."],
+      [IconChartPie, "Allocation at a glance", "How much of your money sits in each stock, so you can spot when one holding gets too big."],
+      [IconChartLine, "Profit and loss", "Total invested, overall profit and loss and today's change, in rupees and percent."],
+      [IconWallet, "More than one portfolio", "Keep long-term investments and short-term trades apart, each with its own summary."],
+      [IconBellRinging, "Price alerts", "Set a price above or below for any stock and get an email the moment it is crossed."],
     ],
   },
 ];
