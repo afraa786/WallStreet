@@ -22,10 +22,15 @@
     margin: 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: clamp(40px, 7vw, 96px);
+    grid-template-areas: "head stage" "body stage";
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(40px, 7vw, 96px);
+    align-content: center;
   }
-  .ps-reverse .ps-copy { order: 2; }
+  .ps-reverse .ps-inner { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "stage head" "stage body"; }
+  .ps-head { grid-area: head; align-self: end; }
+  .ps-body { grid-area: body; align-self: start; transition-delay: .12s; }
+  .ps-stage { grid-area: stage; align-self: center; }
 
   /* ── Copy ─────────────────────────────────────────── */
   .ps-copy {
@@ -106,6 +111,7 @@
     border-radius: calc(var(--w) * .14);
     background: #000;
     color: #fff;
+    text-align: left;
     display: flex;
     flex-direction: column;
     font-family: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
@@ -141,11 +147,19 @@
   }
 
   /* ── Responsive ───────────────────────────────────── */
-  @media (max-width: 860px) {
-    .ps-inner { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-    .ps-reverse .ps-copy { order: 0; }
+  @media (max-width: 720px) {
+    .ps-inner,
+    .ps-reverse .ps-inner {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "head" "stage" "body";
+      grid-template-rows: auto;
+      row-gap: 48px;
+      justify-items: center;
+      text-align: center;
+    }
     .ps-copy { max-width: 560px; }
-    .ps-features { text-align: left; max-width: 440px; margin-left: auto; margin-right: auto; }
+    .ps-features { text-align: left; max-width: 440px; margin: 0 auto; }
+    .ps-note { text-align: center; }
   }
   @media (max-width: 480px) {
     .ps-section { padding-left: 20px; padding-right: 20px; }

@@ -55,12 +55,12 @@ export default function PhoneScroll({
       style={{ "--ps-distance": `${distance}px`, "--ps-duration": `${scrollSeconds}s` }}
     >
       <div className="ps-inner">
-        <div className="ps-copy">
+        <div className="ps-copy ps-head">
           {eyebrow && <p className="ps-eyebrow">{eyebrow}</p>}
           <h2 className="ps-headline">{headline}</h2>
           {subline && <p className="ps-subline">{subline}</p>}
-          {children}
         </div>
+        {children && <div className="ps-copy ps-body">{children}</div>}
 
         <div className="ps-stage">
           <div className="ps-phone" aria-label="App preview">

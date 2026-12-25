@@ -36,6 +36,7 @@ import Footer from "../sections/footer/App.jsx"
 import "../sections/footer/style.css"
 import PaisaIQApp from "../sections/paisaiq-app/App.jsx"
 import "../sections/paisaiq-app/style.css"
+import "./responsive-fixes.css"
 
 export default function Home() {
   return (
