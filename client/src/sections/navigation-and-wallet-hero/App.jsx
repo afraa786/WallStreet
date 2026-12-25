@@ -8,7 +8,7 @@ import Logo from '@/components/Logo';
 // One link per page section; no dropdowns or duplicate redirects.
 const links=[['Markets','#markets'],['Signals','#signals'],['Tax','#tax'],['Portfolio','#portfolio'],['FAQ','#faq']];
 
-function Artwork(){const ref=useRef();useEffect(()=>{const animations=[...ref.current.querySelectorAll('g[class*=GroupContainer]')].map((g,i)=>{g.style.transformBox='fill-box';g.style.transformOrigin='center';return g.animate([{transform:'translateY(-1.5px) rotate(-.8deg)'},{transform:'translateY(2px) rotate(1deg)'},{transform:'translateY(-1.5px) rotate(-.8deg)'}],{duration:3200+(i%7)*230,delay:-i*137,iterations:Infinity,easing:'ease-in-out'})});return()=>animations.forEach(a=>a.cancel())},[]);return <div className="art" ref={ref} aria-hidden="true" dangerouslySetInnerHTML={{__html:art.svg}}/>}
+function Artwork({className="art"}){const ref=useRef();useEffect(()=>{const animations=[...ref.current.querySelectorAll('g[class*=GroupContainer]')].map((g,i)=>{g.style.transformBox='fill-box';g.style.transformOrigin='center';return g.animate([{transform:'translateY(-1.5px) rotate(-.8deg)'},{transform:'translateY(2px) rotate(1deg)'},{transform:'translateY(-1.5px) rotate(-.8deg)'}],{duration:3200+(i%7)*230,delay:-i*137,iterations:Infinity,easing:'ease-in-out'})});return()=>animations.forEach(a=>a.cancel())},[]);return <div className={className} ref={ref} aria-hidden="true" dangerouslySetInnerHTML={{__html:art.svg}}/>}
 
 export default function App(){
   return <div id="section-root">
@@ -33,6 +33,7 @@ export default function App(){
           <a className="pill light" href="#markets">See the app</a>
         </div>
       </div>
+      <Artwork className="art art-bottom"/>
     </section>
   </div>;
 }

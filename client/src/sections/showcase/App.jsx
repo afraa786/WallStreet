@@ -84,7 +84,7 @@ export default function Showcase() {
   return (
     <>
       {sections.map((s, i) => (
-        <PhoneScroll key={s.id} id={s.id} tone={s.tone} eyebrow={s.eyebrow} headline={s.headline}
+        <PhoneScroll key={s.id} id={s.id} tone={s.tone} headline={s.headline}
           subline={s.subline} screen={s.screen} reverse={s.reverse}
           spine={titleCase(s.eyebrow)} spineSide={i % 2 ? "right" : "left"}>
           <Features items={s.items} />
