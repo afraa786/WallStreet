@@ -22,6 +22,9 @@ function Features({ items }) {
   );
 }
 
+// "Capital gains tax" -> "Capital Gains Tax", for the vertical background word.
+const titleCase = (t) => t.replace(/\b\w/g, (c) => c.toUpperCase());
+
 const sections = [
   {
     id: "markets", tone: "beige",
@@ -80,9 +83,10 @@ const sections = [
 export default function Showcase() {
   return (
     <>
-      {sections.map((s) => (
+      {sections.map((s, i) => (
         <PhoneScroll key={s.id} id={s.id} tone={s.tone} eyebrow={s.eyebrow} headline={s.headline}
-          subline={s.subline} screen={s.screen} reverse={s.reverse}>
+          subline={s.subline} screen={s.screen} reverse={s.reverse}
+          spine={titleCase(s.eyebrow)} spineSide={i % 2 ? "right" : "left"}>
           <Features items={s.items} />
         </PhoneScroll>
       ))}

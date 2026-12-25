@@ -187,3 +187,33 @@
   .ps-tone-lilac .ps-eyebrow { color: #7a5ae0; }
   [class*="ps-tone-"] .ps-ico { background: #fff; }
 }
+
+/* Vertical background word along the outer edge of each section. */
+@scope (.phone-scroll-root) {
+  .ps-section { position: relative; }
+  .ps-inner { position: relative; z-index: 1; }
+  .ps-spine {
+    position: absolute;
+    z-index: 0;
+    top: 50%;
+    writing-mode: vertical-rl;
+    font-family: Family, var(--font-display), sans-serif;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-transform: none;
+    color: #26a69a;
+    opacity: .15;
+    pointer-events: none;
+    user-select: none;
+  }
+  .ps-spine[data-fit="0"] { visibility: hidden; }
+  /* Left reads top to bottom; right is turned to read bottom to top. Letter tops face the content. */
+  .ps-spine-left  { left: 24px;  transform: translateY(-50%); }
+  .ps-spine-right { right: 24px; transform: translateY(-50%) rotate(180deg); }
+  .ps-tone-sky .ps-spine   { color: #3784f4; }
+  .ps-tone-mint .ps-spine  { color: #1f8a6e; }
+  .ps-tone-lilac .ps-spine { color: #7a5ae0; }
+  @media (max-width: 1100px) { .ps-spine { display: none; } }
+}
