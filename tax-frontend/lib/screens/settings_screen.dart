@@ -80,7 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _label('ABOUT'),
             const SizedBox(height: 10),
             const Text(
-              'AlphaEdge — Indian crypto intelligence platform.\n'
+              'WallStreet — Indian crypto intelligence platform.\n'
               'Real-time prices · Technical signals · Tax calculator · Portfolio P&L.',
               style: TextStyle(color: kGray2, fontSize: 12, height: 1.6),
             ),

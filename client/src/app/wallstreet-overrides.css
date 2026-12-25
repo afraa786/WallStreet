@@ -1,0 +1,17 @@
+/* Small adjustments where WallStreet content differs from the captured sections. */
+@scope (.navigation-and-wallet-hero-root) {
+  .logo.wallstreet-logo { width: auto; }
+  header { gap: 48px; }
+}
+@scope (.footer-root) {
+  .wallstreet-brand { display: block; flex-shrink: 0; margin-right: 70px; }
+  nav > ul { grid-template-columns: repeat(2, auto); }
+  .footer-info .legal { max-width: 230px; text-align: right; }
+  @media (max-width: 768px) {
+    .wallstreet-brand { margin-right: 0; }
+    .footer-info .legal { text-align: left; }
+  }
+}
+@scope (.wallet-capabilities-root) {
+  #features { scroll-margin-top: 24px; }
+}

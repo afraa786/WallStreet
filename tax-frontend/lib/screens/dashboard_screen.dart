@@ -59,7 +59,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        title: const Text('ALPHAEDGE'),
+        title: const Text('WALLSTREET'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add, color: kWhite),

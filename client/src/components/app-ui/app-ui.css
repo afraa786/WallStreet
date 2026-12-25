@@ -1,0 +1,202 @@
+/* Flutter app look (tax-frontend/lib/utils/theme.dart):
+   kBg #000, kSurface #0F0F0F, kCard #141414, kBorder #222, kGray1 #AAA, kGray2 #555,
+   kGreen #26A69A, kRed #EF5350, Space Mono. Apply with class "app-ui". */
+@scope (.app-ui) {
+  :scope {
+    background: #000;
+    color: #fff;
+    text-align: left;
+    font-family: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+  }
+  p { margin: 0; }
+  .up { color: #26A69A; }
+  .down { color: #EF5350; }
+  .muted { color: #AAAAAA; }
+
+  .au-appbar {
+    flex: none; height: 40px; padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; letter-spacing: 1.2px;
+    border-bottom: 1px solid #111;
+  }
+  .au-title { display: flex; align-items: center; gap: 6px; }
+  .au-actions { display: flex; gap: 14px; align-items: center; }
+
+  .au-body { font-size: 10px; }
+  .au-pad { padding: 0 14px; }
+  .au-ticker {
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 8px 14px; background: #0F0F0F; border-bottom: 1px solid #222;
+    color: #555; font-size: 8.5px; letter-spacing: .5px; white-space: nowrap;
+  }
+  .au-ticker b { color: #fff; font-weight: 700; }
+  .au-ticker b.up { color: #26A69A; }
+
+  .au-chart-head { display: flex; align-items: center; gap: 6px; padding: 12px 14px 0; }
+  .au-chart-head b { font-size: 11px; letter-spacing: 1.5px; }
+  .au-chart-head small { font-size: 8.5px; color: #555; white-space: pre; }
+  .au-chips { margin-left: auto; display: flex; gap: 4px; }
+  .au-chips i {
+    font-style: normal; font-size: 8px; font-weight: 700; padding: 2px 6px;
+    border: 1px solid #222; border-radius: 4px; background: #0F0F0F; color: #AAAAAA;
+  }
+  .au-chips i.on { background: #fff; color: #000; }
+  .au-chart { display: block; width: calc(100% - 28px); margin: 8px 14px 0; }
+
+  .au-label {
+    margin: 18px 14px 8px; font-size: 8.5px; font-weight: 700;
+    letter-spacing: 2px; color: #AAAAAA;
+  }
+
+  .au-card { background: #141414; border: 1px solid #222; border-radius: 8px; }
+  .au-trending { display: flex; gap: 6px; padding: 0 14px; }
+  .au-trend { flex: 1; padding: 8px; display: grid; gap: 3px; font-size: 8.5px; }
+  .au-trend b { font-size: 10px; }
+
+  .au-list { display: grid; gap: 5px; padding: 0 14px; }
+  .au-coin, .au-trade { display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+  .au-avatar {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; background: #0B141E; font-size: 11px;
+  }
+  .au-grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .au-grow b { font-size: 11px; }
+  .au-grow small, .au-right small { font-size: 8px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .au-right { display: grid; gap: 2px; text-align: right; }
+  .au-right b { font-size: 10px; }
+  .au-right small.down { color: #EF5350; }
+  .au-right small.up { color: #26A69A; }
+  .au-chip { flex: none; padding: 3px 6px; border-radius: 10px; font-size: 8px; }
+  .au-chip.up { background: #07301D; color: #00C896; }
+  .au-chip.down { background: #3D1014; color: #FF6B6B; }
+  .au-chip.off { background: #1a1a1a; color: #555; }
+
+  .au-table { margin: 0 14px; padding: 4px 10px; }
+  .au-tr { display: grid; grid-template-columns: 1.1fr 1fr .7fr .9fr; padding: 6px 0; font-size: 9px; border-top: 1px solid #1c1c1c; }
+  .au-tr:first-child { border-top: 0; }
+  .au-th { font-size: 7px; letter-spacing: 1px; color: #555; }
+
+  .au-summary {
+    display: flex; justify-content: space-between; gap: 6px;
+    padding: 10px 14px; background: #0F0F0F; border-bottom: 1px solid #222;
+  }
+  .au-summary span { display: grid; gap: 2px; }
+  .au-summary small { font-size: 7px; letter-spacing: 1px; color: #555; }
+  .au-summary b { font-size: 9px; }
+
+  .au-trade { border-radius: 6px; }
+  .au-type {
+    flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+    border: 1px solid currentColor; border-radius: 4px;
+    font-size: 7.5px; font-weight: 700; letter-spacing: .5px;
+  }
+
+  .au-tax { padding: 10px 12px; display: grid; gap: 7px; font-size: 9.5px; }
+  .au-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #AAAAAA; }
+  .au-row b { color: #fff; }
+  .au-row b.up { color: #26A69A; }
+  .au-row b.down { color: #EF5350; }
+  .au-row b.muted { color: #AAAAAA; }
+  .au-row small { font-size: 7.5px; color: #555; margin-left: 4px; }
+  .au-tax hr { width: 100%; height: 1px; margin: 2px 0; border: 0; background: #222; }
+  .au-due span { color: #fff; font-weight: 700; letter-spacing: 1px; font-size: 9px; }
+  .au-due b { font-size: 13px; }
+
+  .au-button {
+    margin-top: 12px; padding: 10px; border-radius: 6px; text-align: center;
+    background: #fff; color: #000; font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  }
+
+  .au-price { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 14px 14px 0; }
+  .au-price b { font-size: 20px; letter-spacing: -.5px; }
+  .au-price small { width: 100%; font-size: 8.5px; color: #555; }
+
+  .au-signal { padding: 10px 12px; display: grid; gap: 8px; }
+  .au-signal-top { display: flex; align-items: center; gap: 8px; }
+  .au-signal-top small { font-size: 8px; color: #AAAAAA; letter-spacing: 1px; }
+  .au-badge { padding: 3px 8px; border: 1px solid currentColor; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+  .au-risk-label { margin-left: auto; font-size: 8px; color: #AAAAAA; }
+  .au-risk { height: 4px; border-radius: 4px; background: #222; overflow: hidden; }
+  .au-risk i { display: block; height: 100%; background: linear-gradient(90deg, #26A69A, #F5B442); border-radius: inherit; }
+  .au-explain { margin: 8px 14px 0; font-size: 8.5px; line-height: 1.55; color: #AAAAAA; }
+
+  .au-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 0 14px; }
+  .au-stat { padding: 8px 10px; display: grid; gap: 3px; }
+  .au-stat small { font-size: 7.5px; color: #555; letter-spacing: .5px; }
+  .au-stat b { font-size: 10.5px; }
+
+  .au-total { padding: 14px 12px; display: grid; gap: 3px; margin-top: 12px; }
+  .au-total > small { font-size: 8px; color: #AAAAAA; letter-spacing: 1px; }
+  .au-total > b { font-size: 20px; letter-spacing: -.5px; }
+  .au-sub { font-size: 8.5px; color: #555; }
+  .au-split { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #222; }
+  .au-split span { display: grid; gap: 2px; }
+  .au-split small { font-size: 7.5px; color: #555; }
+  .au-split b { font-size: 9px; }
+
+  .au-spacer { height: 24px; }
+
+  .au-nav {
+    flex: none; display: flex; justify-content: space-around;
+    padding: 8px 6px 22px; background: #000; border-top: 1px solid #222;
+  }
+  .au-nav span { display: grid; justify-items: center; gap: 3px; font: 9px/1 var(--font-inter), Inter, sans-serif; color: #555; }
+  .au-nav span.on { color: #fff; font-weight: 700; }
+}
+
+/* Stock-market screens */
+@scope (.app-ui) {
+  .au-indices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 10px 14px 0; }
+  .au-index { padding: 8px; display: grid; gap: 2px; }
+  .au-index small { font-size: 6.5px; letter-spacing: 1px; color: #555; white-space: nowrap; }
+  .au-index b { font-size: 9.5px; }
+  .au-index span { font-size: 8px; }
+
+  .au-movers { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 0 14px; }
+  .au-mover { padding: 9px 10px; display: grid; gap: 5px; font-size: 8.5px; }
+  .au-mover > small { font-size: 7px; letter-spacing: 1.5px; font-weight: 700; }
+  .au-mover .au-row span { color: #fff; }
+
+  .au-range { justify-content: space-between; margin: 8px 14px 12px; }
+
+  .au-verdict { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  .au-gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 0 14px; }
+  .au-gauge { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; background: #141414; border: 1px solid #222; border-radius: 8px; }
+  .au-gauge svg { width: 56px; height: 56px; }
+  .au-gauge b { position: absolute; top: 27px; font-size: 13px; }
+  .au-gauge small { font-size: 7px; letter-spacing: 1px; color: #AAAAAA; }
+
+  .au-fy { display: flex; gap: 6px; padding: 10px 14px 0; font-size: 8.5px; }
+  .au-fy span { padding: 4px 9px; border: 1px solid #222; border-radius: 12px; color: #AAAAAA; }
+  .au-fy span.on { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
+  .au-taxhero {
+    margin-top: 12px; padding: 16px 14px; display: grid; gap: 2px;
+    background: linear-gradient(135deg, #1b2a24, #141414 70%); border-color: #26443a;
+  }
+  .au-taxhero small { font-size: 7.5px; letter-spacing: 1.5px; color: #AAAAAA; }
+  .au-taxhero b { font-size: 26px; letter-spacing: -.5px; }
+  .au-taxhero span { font-size: 8px; color: #26A69A; }
+
+  .au-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; height: 120px; margin: 0 14px 12px; padding: 0 10px; border-bottom: 1px solid #222; }
+  .au-bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+  .au-bar i { width: 70%; min-height: 4px; border-radius: 4px 4px 0 0; }
+  .au-bar b { order: -1; font-size: 8.5px; }
+  .au-bar small { font-size: 7px; letter-spacing: 1px; color: #AAAAAA; padding-bottom: 4px; }
+
+  .au-type.lt { color: #26A69A; }
+  .au-type.st { color: #F5B442; }
+  .au-whatif { border-color: #3a3220; }
+
+  .au-alloc { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; padding: 14px 14px 10px; }
+  .au-donut { width: 120px; height: 120px; display: block; }
+  .au-legend { display: grid; gap: 6px; font-size: 8.5px; }
+  .au-legend span { display: flex; align-items: center; gap: 6px; }
+  .au-legend i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .au-legend b { margin-left: auto; }
+  .au-dot { width: 10px; height: 26px; border-radius: 3px; flex: none; }
+
+  .au-split { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; }
+  .au-split span { display: grid; gap: 2px; }
+  .au-split small { font-size: 7px; letter-spacing: 1px; color: #555; }
+  .au-split b { font-size: 9.5px; }
+}

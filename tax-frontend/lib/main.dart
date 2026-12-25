@@ -45,7 +45,7 @@ class AlphaEdgeApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
-      title: 'AlphaEdge',
+      title: 'WallStreet',
       debugShowCheckedModeBanner: false,
       theme: alphaEdgeTheme,
       routeInformationParser: goRouter.routeInformationParser,

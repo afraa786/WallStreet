@@ -1,16 +1,16 @@
 "use client";
 const capabilities = [
-  ['Send & Receive', 'Flawless essentials. Easily send tokens and collectibles with the fewest taps, or share your wallet address by simply scanning a personalized QR code to receive new assets.'],
-  ['Decentralized Swaps', 'Trade thousands of tokens with minimal fees, 24/7. Family ensures optimal prices from various exchanges so you can acquire the tokens you want, whenever you want them.'],
-  ['Full NFT Support', 'Experience NFTs in their intended format with our full rich media support. Interact with everything, including video, audio, images, and interactive content. The best collectors manage their collections in Family.'],
-  ['WalletConnect Enabled', 'Easily access decentralized apps with WalletConnect in Family. Simply pair your wallet with the built-in scanner, and enjoy seamless connectivity to a range of powerful applications across web3.'],
-  ['Self-Custody', 'Family is committed to delivering robust security with flexibility to suit your preferences. The self-custodial wallet prioritizes your control, giving you direct access to your private keys and sensitive data at all times.'],
-  ['Maximum Privacy', 'Explore web3 on your own terms, with no compromises on privacy or revealing more than you’re comfortable with. Family works with or without an email or phone number, letting you choose the experience that’s right for you.'],
+  ['Live NSE & BSE Prices', 'Follow Nifty 50, Sensex and the stocks you care about with live prices, day change and a full candlestick chart for every company you track.'],
+  ['Clear Signals', 'RSI, MACD, moving averages and Bollinger Bands are combined into one buy, sell or hold signal, with a risk score and a plain-English reason.'],
+  ['Capital Gains, Worked Out', 'Every sell is matched against your earliest buys. Holdings of 12 months or less are short-term at 20%; longer ones are long-term at 12.5% above the ₹1.25 lakh exemption.'],
+  ['Loss Set-Off', 'Short-term losses are set off against short-term and long-term gains, and long-term losses against long-term gains, exactly as the Income Tax Act allows.'],
+  ['What-If Before You Sell', 'Enter a quantity and price to see the gain, the tax and what you take home. WallStreet tells you when waiting a few months would make the gain long-term.'],
+  ['Portfolio & Alerts', 'See your holdings, allocation and profit and loss in one place, download a capital gains report for the year and get an email when a price moves.'],
 ];
 
 export default function App() {
   return <main>
-    <section className="wallet-capabilities" aria-label="Wallet capabilities">
+    <section className="wallet-capabilities" aria-label="Features" id="features">
       <div className="section-container">
         <div className="capabilities-grid">
           {capabilities.map(([title, description]) => <div className="capability" key={title}>

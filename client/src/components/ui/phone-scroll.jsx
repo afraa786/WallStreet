@@ -8,8 +8,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import "./phone-scroll.css";
+import "../app-ui/app-ui.css";
 
 export default function PhoneScroll({
+  id,
+  tone,
   eyebrow,
   headline,
   subline,
@@ -51,7 +54,8 @@ export default function PhoneScroll({
   return (
     <section
       ref={rootRef}
-      className={`ps-section${inView ? " ps-in" : ""}${reverse ? " ps-reverse" : ""}`}
+      id={id}
+      className={`ps-section${tone ? ` ps-tone-${tone}` : ""}${inView ? " ps-in" : ""}${reverse ? " ps-reverse" : ""}`}
       style={{ "--ps-distance": `${distance}px`, "--ps-duration": `${scrollSeconds}s` }}
     >
       <div className="ps-inner">
@@ -65,7 +69,7 @@ export default function PhoneScroll({
         <div className="ps-stage">
           <div className="ps-phone" aria-label="App preview">
             <div className="ps-buttons" aria-hidden="true" />
-            <div className="ps-screen">
+            <div className="ps-screen app-ui">
               <div className="ps-island" aria-hidden="true" />
               <div className="ps-statusbar" aria-hidden="true">
                 <span>9:41</span>
