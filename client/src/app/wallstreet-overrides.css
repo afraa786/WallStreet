@@ -2,6 +2,9 @@
 @scope (.navigation-and-wallet-hero-root) {
   .logo.wallstreet-logo { width: auto; }
   header { gap: 48px; }
+  .hero-actions .pill.light { justify-content: center; }
+  .hero-actions .pill.light svg { flex: none; transition: transform .15s; }
+  .hero-actions .pill.light:hover svg { transform: translateX(3px); }
 
   .art-bottom { display: none; }
   /* Mobile: left cluster of the artwork above the text, right cluster below. */

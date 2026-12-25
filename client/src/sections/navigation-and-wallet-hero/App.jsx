@@ -2,6 +2,7 @@
 // Captured hero design kept as is (layout, illustration, motion); text, logo and links are WallStreet's.
 import {useEffect,useRef} from 'react';
 import art from './source-art.json';
+import { IconArrowRight } from '@tabler/icons-react';
 import './source-colors.css';
 import Logo from '@/components/Logo';
 
@@ -30,7 +31,7 @@ export default function App(){
         <p>Track NSE and BSE stocks, read clear signals and see your capital gains tax.<br/>The Indian stock market has never been so simple.</p>
         <div className="hero-actions">
           <a className="pill dark" href="#get-started">Get Started</a>
-          <a className="pill light" href="#markets">See the app</a>
+          <a className="pill light" href="#markets">See the app <IconArrowRight size={20} stroke={2} aria-hidden="true"/></a>
         </div>
       </div>
       <Artwork className="art art-bottom"/>
