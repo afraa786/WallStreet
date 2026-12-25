@@ -1,0 +1,11 @@
+/* Minimal page-level base. Section styles are scoped in src/sections/<folder>/style.css. */
+html {
+  overflow-y: scroll;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+}

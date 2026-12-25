@@ -1,0 +1,160 @@
+/* Phone mockup section. Scoped to its wrapper like the captured sections. */
+@keyframes phone-scroll-screen {
+  0%, 8%    { transform: translateY(0); }
+  46%, 56%  { transform: translateY(calc(-1 * var(--ps-distance))); }
+  94%, 100% { transform: translateY(0); }
+}
+
+@scope (.phone-scroll-root) {
+  :scope {
+    display: block;
+    isolation: isolate;
+    background: #fff;
+    color: #474645;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+
+  .ps-section { padding: clamp(64px, 9vw, 120px) 24px; overflow-x: clip; }
+  .ps-inner {
+    max-width: 1024px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(40px, 7vw, 96px);
+  }
+  .ps-reverse .ps-copy { order: 2; }
+
+  /* ── Copy ─────────────────────────────────────────── */
+  .ps-copy {
+    max-width: 460px;
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity .6s ease, transform 1s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .ps-in .ps-copy { opacity: 1; transform: none; }
+  .ps-eyebrow {
+    margin: 0 0 14px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    color: #26a69a;
+  }
+  .ps-headline {
+    margin: 0;
+    font-family: Family, Inter, sans-serif;
+    font-weight: 500;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -1.2px;
+    color: #343433;
+    text-wrap: balance;
+  }
+  .ps-subline {
+    margin: 20px 0 0;
+    font-size: clamp(16px, 1.6vw, 18px);
+    line-height: 1.55;
+    color: #747484;
+    text-wrap: pretty;
+  }
+  .ps-features { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 18px; }
+  .ps-features li { display: grid; grid-template-columns: 36px 1fr; gap: 14px; align-items: start; }
+  .ps-features .ps-ico {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: #f2f0ed; color: #343433;
+  }
+  .ps-features strong { display: block; color: #343433; font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .ps-features span { font-size: 14px; line-height: 1.5; color: #747484; }
+  .ps-note { margin: 28px 0 0; font-size: 12px; color: #a3a2a1; }
+
+  /* ── Phone ────────────────────────────────────────── */
+  .ps-stage {
+    position: relative;
+    justify-self: center;
+    opacity: 0;
+    transform: translateY(120px);
+    transition: opacity .5s ease, transform 1.2s cubic-bezier(.34, 1.4, .64, 1) .1s;
+  }
+  .ps-in .ps-stage { opacity: 1; transform: none; }
+
+  .ps-phone {
+    --w: clamp(270px, 28vw, 330px);
+    position: relative;
+    width: var(--w);
+    aspect-ratio: 9 / 19.5;
+    padding: 11px;
+    border-radius: calc(var(--w) * .17);
+    background: #1c1c1e;
+    box-shadow:
+      inset 0 0 0 2px #3a3a3c,
+      0 40px 80px -30px rgba(52, 52, 51, .45),
+      0 18px 36px -18px rgba(52, 52, 51, .35);
+  }
+  .ps-buttons::before, .ps-buttons::after {
+    content: ""; position: absolute; width: 3px; background: #2c2c2e; border-radius: 2px;
+  }
+  .ps-buttons::before { left: -3px; top: 22%; height: 9%; box-shadow: 0 calc(var(--w) * .2) 0 #2c2c2e; }
+  .ps-buttons::after { right: -3px; top: 28%; height: 14%; }
+
+  .ps-screen {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--w) * .14);
+    background: #000;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+  }
+  .ps-island {
+    position: absolute; z-index: 3; top: 10px; left: 50%;
+    width: 31%; height: 26px; transform: translateX(-50%);
+    border-radius: 20px; background: #000;
+  }
+  .ps-statusbar {
+    flex: none; height: 44px; padding: 14px 24px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font: 600 13px/1 -apple-system, "SF Pro Text", Inter, sans-serif;
+  }
+  .ps-status-icons { display: flex; gap: 3px; align-items: flex-end; }
+  .ps-status-icons i { width: 3px; background: #fff; border-radius: 1px; }
+  .ps-status-icons i:nth-child(1) { height: 5px; }
+  .ps-status-icons i:nth-child(2) { height: 7px; }
+  .ps-status-icons i:nth-child(3) { height: 9px; }
+  .ps-status-icons b { width: 20px; height: 10px; margin-left: 4px; border: 1px solid #fff; border-radius: 3px; position: relative; }
+  .ps-status-icons b::after { content: ""; position: absolute; inset: 1px 4px 1px 1px; background: #fff; border-radius: 1px; }
+
+  .ps-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none; }
+  .ps-content { will-change: transform; }
+  .ps-in .ps-content { animation: phone-scroll-screen var(--ps-duration) cubic-bezier(.65, 0, .35, 1) 1.4s infinite; }
+  .ps-viewport:hover .ps-content,
+  .ps-viewport:focus-visible .ps-content { animation-play-state: paused; }
+
+  .ps-home {
+    position: absolute; z-index: 3; bottom: 7px; left: 50%;
+    width: 36%; height: 4px; transform: translateX(-50%);
+    border-radius: 4px; background: rgba(255, 255, 255, .85);
+  }
+
+  /* ── Responsive ───────────────────────────────────── */
+  @media (max-width: 860px) {
+    .ps-inner { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .ps-reverse .ps-copy { order: 0; }
+    .ps-copy { max-width: 560px; }
+    .ps-features { text-align: left; max-width: 440px; margin-left: auto; margin-right: auto; }
+  }
+  @media (max-width: 480px) {
+    .ps-section { padding-left: 20px; padding-right: 20px; }
+    .ps-phone { --w: min(300px, 80vw); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ps-copy, .ps-stage { transition: none; opacity: 1; transform: none; }
+    .ps-in .ps-content { animation: none; }
+    .ps-viewport { overflow-y: auto; }
+  }
+}

@@ -7,6 +7,7 @@ import 'screens/coin_detail_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/learn_screen.dart';
 import 'screens/portfolio_screen.dart';
+import 'screens/trades_screen.dart';
 import 'screens/settings_screen.dart';
 import 'utils/theme.dart';
 
@@ -27,6 +28,7 @@ class AlphaEdgeApp extends ConsumerWidget {
           routes: [
             GoRoute(path: '/',         name: 'dashboard', builder: (_, __) => const DashboardScreen()),
             GoRoute(path: '/learn',    name: 'learn',     builder: (_, __) => const LearnScreen()),
+            GoRoute(path: '/trades',   name: 'trades',    builder: (_, __) => const TradesScreen()),
             GoRoute(path: '/alerts',   name: 'alerts',    builder: (_, __) => const AlertsScreen()),
             GoRoute(path: '/portfolio',name: 'portfolio', builder: (_, __) => const PortfolioScreen()),
             GoRoute(path: '/compare',  name: 'compare',   builder: (_, __) => const CompareScreen()),
@@ -59,9 +61,9 @@ class AppShell extends ConsumerWidget {
 
   static const _tabs = [
     ('dashboard', '/'),
-    ('learn',     '/learn'),
-    ('alerts',    '/alerts'),
+    ('trades',    '/trades'),
     ('portfolio', '/portfolio'),
+    ('learn',     '/learn'),
   ];
 
   @override
@@ -84,17 +86,17 @@ class AppShell extends ConsumerWidget {
                 activeIcon: Icon(Icons.candlestick_chart),
                 label: 'Markets'),
             BottomNavigationBarItem(
-                icon: Icon(Icons.play_circle_outline),
-                activeIcon: Icon(Icons.play_circle),
-                label: 'Learn'),
-            BottomNavigationBarItem(
-                icon: Icon(Icons.notifications_outlined),
-                activeIcon: Icon(Icons.notifications),
-                label: 'Alerts'),
+                icon: Icon(Icons.receipt_long_outlined),
+                activeIcon: Icon(Icons.receipt_long),
+                label: 'Trades'),
             BottomNavigationBarItem(
                 icon: Icon(Icons.account_balance_wallet_outlined),
                 activeIcon: Icon(Icons.account_balance_wallet),
                 label: 'Portfolio'),
+            BottomNavigationBarItem(
+                icon: Icon(Icons.play_circle_outline),
+                activeIcon: Icon(Icons.play_circle),
+                label: 'Learn'),
           ],
         ),
       ),
@@ -102,9 +104,9 @@ class AppShell extends ConsumerWidget {
   }
 
   int _indexFor(String loc) {
-    if (loc.startsWith('/learn'))     return 1;
-    if (loc.startsWith('/alerts'))    return 2;
-    if (loc.startsWith('/portfolio')) return 3;
+    if (loc.startsWith('/trades'))    return 1;
+    if (loc.startsWith('/portfolio')) return 2;
+    if (loc.startsWith('/learn'))     return 3;
     return 0;
   }
 }

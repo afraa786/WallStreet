@@ -1,0 +1,99 @@
+/* Phone screen content: mirrors tax-frontend/lib/utils/theme.dart
+   kBg #000, kSurface #0F0F0F, kCard #141414, kBorder #222, kGray1 #AAA, kGray2 #555,
+   kGreen #26A69A, kRed #EF5350, Space Mono. */
+@scope (.paisaiq-app-root) {
+  .up { color: #26A69A; }
+  .down { color: #EF5350; }
+  .muted { color: #AAAAAA; }
+
+  .pa-appbar {
+    flex: none; height: 40px; padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; letter-spacing: 1.2px;
+    border-bottom: 1px solid #111;
+  }
+  .pa-actions { display: flex; gap: 14px; align-items: center; }
+
+  .pa-body { font-size: 10px; }
+  .pa-ticker {
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 8px 14px; background: #0F0F0F; border-bottom: 1px solid #222;
+    color: #555; font-size: 8.5px; letter-spacing: .5px; white-space: nowrap;
+  }
+  .pa-ticker b { color: #fff; font-weight: 700; }
+  .pa-ticker b.up { color: #26A69A; }
+
+  .pa-chart-head { display: flex; align-items: center; gap: 6px; padding: 12px 14px 0; }
+  .pa-chart-head b { font-size: 11px; letter-spacing: 1.5px; }
+  .pa-chart-head small { font-size: 8.5px; color: #555; white-space: pre; }
+  .pa-chips { margin-left: auto; display: flex; gap: 4px; }
+  .pa-chips i {
+    font-style: normal; font-size: 8px; font-weight: 700; padding: 2px 6px;
+    border: 1px solid #222; border-radius: 4px; background: #0F0F0F; color: #AAAAAA;
+  }
+  .pa-chips i.on { background: #fff; color: #000; }
+  .pa-chart { display: block; width: calc(100% - 28px); height: 140px; margin: 8px 14px 0; }
+
+  .pa-label {
+    margin: 18px 14px 8px; font-size: 8.5px; font-weight: 700;
+    letter-spacing: 2px; color: #AAAAAA;
+  }
+
+  .pa-card { background: #141414; border: 1px solid #222; border-radius: 8px; }
+  .pa-trending { display: flex; gap: 6px; padding: 0 14px; }
+  .pa-trend { flex: 1; padding: 8px; display: grid; gap: 3px; font-size: 8.5px; }
+  .pa-trend b { font-size: 10px; }
+
+  .pa-list { display: grid; gap: 5px; padding: 0 14px; }
+  .pa-coin, .pa-trade { display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+  .pa-avatar {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; background: #0B141E; font-size: 11px;
+  }
+  .pa-grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .pa-grow b { font-size: 11px; }
+  .pa-grow small, .pa-right small { font-size: 8px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pa-right { display: grid; gap: 2px; text-align: right; }
+  .pa-right b { font-size: 10px; }
+  .pa-right small.down { color: #EF5350; }
+  .pa-chip { flex: none; padding: 3px 6px; border-radius: 10px; font-size: 8px; }
+  .pa-chip.up { background: #07301D; color: #00C896; }
+  .pa-chip.down { background: #3D1014; color: #FF6B6B; }
+
+  .pa-summary {
+    display: flex; justify-content: space-between; gap: 6px;
+    margin: 0 14px 6px; padding: 8px 10px; background: #0F0F0F; border-radius: 6px;
+  }
+  .pa-summary span { display: grid; gap: 2px; }
+  .pa-summary small { font-size: 7px; letter-spacing: 1px; color: #555; }
+  .pa-summary b { font-size: 9px; }
+
+  .pa-trade { border-radius: 6px; }
+  .pa-type {
+    flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+    border: 1px solid currentColor; border-radius: 4px;
+    font-size: 7.5px; font-weight: 700; letter-spacing: .5px;
+  }
+
+  .pa-tax { margin: 0 14px; padding: 10px 12px; display: grid; gap: 7px; font-size: 9.5px; }
+  .pa-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #AAAAAA; }
+  .pa-row b { color: #fff; }
+  .pa-row b.up { color: #26A69A; }
+  .pa-row b.down { color: #EF5350; }
+  .pa-row b.muted { color: #AAAAAA; }
+  .pa-row small { font-size: 7.5px; color: #555; margin-left: 4px; }
+  .pa-tax hr { width: 100%; height: 1px; margin: 2px 0; border: 0; background: #222; }
+  .pa-due span { color: #fff; font-weight: 700; letter-spacing: 1px; font-size: 9px; }
+  .pa-due b { font-size: 13px; }
+  .pa-spacer { height: 24px; }
+
+  .pa-nav {
+    flex: none; display: flex; justify-content: space-around;
+    padding: 8px 6px 22px; background: #000; border-top: 1px solid #222;
+  }
+  .pa-nav span {
+    display: grid; justify-items: center; gap: 3px;
+    font: 9px/1 Inter, sans-serif; color: #555;
+  }
+  .pa-nav span.on { color: #fff; font-weight: 700; }
+}
