@@ -22,8 +22,8 @@ function Features({ items }) {
   );
 }
 
-// "Capital gains tax" -> "Capital Gains Tax", for the vertical background word.
-const titleCase = (t) => t.replace(/\b\w/g, (c) => c.toUpperCase());
+// "Portfolio and alerts" -> "Portfolio & Alerts", for the vertical background word.
+const titleCase = (t) => t.replace(/ and /gi, " & ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 const sections = [
   {
