@@ -3,71 +3,68 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/compare_screen.dart';
-import 'screens/coin_detail_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/learn_screen.dart';
 import 'screens/portfolio_screen.dart';
-import 'screens/trades_screen.dart';
+import 'screens/stock_detail_screen.dart';
+import 'screens/tax_screen.dart';
 import 'screens/settings_screen.dart';
 import 'utils/theme.dart';
 
 void main() {
-  runApp(const ProviderScope(child: AlphaEdgeApp()));
+  runApp(const ProviderScope(child: WallStreetApp()));
 }
 
-class AlphaEdgeApp extends ConsumerWidget {
-  const AlphaEdgeApp({super.key});
+final _router = GoRouter(
+  initialLocation: '/',
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => AppShell(child: child),
+      routes: [
+        GoRoute(path: '/',          name: 'dashboard', builder: (_, __) => const DashboardScreen()),
+        GoRoute(path: '/tax',       name: 'tax',       builder: (_, __) => const TaxScreen()),
+        GoRoute(path: '/portfolio', name: 'portfolio', builder: (_, __) => const PortfolioScreen()),
+        GoRoute(path: '/learn',     name: 'learn',     builder: (_, __) => const LearnScreen()),
+        GoRoute(path: '/alerts',    name: 'alerts',    builder: (_, __) => const AlertsScreen()),
+        GoRoute(path: '/compare',   name: 'compare',   builder: (_, __) => const CompareScreen()),
+        GoRoute(path: '/settings',  name: 'settings',  builder: (_, __) => const SettingsScreen()),
+      ],
+    ),
+    GoRoute(
+      path: '/stock/:stockId',
+      name: 'stock',
+      builder: (context, state) => StockDetailScreen(stockId: state.pathParameters['stockId'] ?? ''),
+    ),
+  ],
+);
+
+class WallStreetApp extends StatelessWidget {
+  const WallStreetApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goRouter = GoRouter(
-      initialLocation: '/',
-      routes: [
-        ShellRoute(
-          builder: (context, state, child) => AppShell(child: child),
-          routes: [
-            GoRoute(path: '/',         name: 'dashboard', builder: (_, __) => const DashboardScreen()),
-            GoRoute(path: '/learn',    name: 'learn',     builder: (_, __) => const LearnScreen()),
-            GoRoute(path: '/trades',   name: 'trades',    builder: (_, __) => const TradesScreen()),
-            GoRoute(path: '/alerts',   name: 'alerts',    builder: (_, __) => const AlertsScreen()),
-            GoRoute(path: '/portfolio',name: 'portfolio', builder: (_, __) => const PortfolioScreen()),
-            GoRoute(path: '/compare',  name: 'compare',   builder: (_, __) => const CompareScreen()),
-            GoRoute(path: '/settings', name: 'settings',  builder: (_, __) => const SettingsScreen()),
-          ],
-        ),
-        GoRoute(
-          path: '/coin/:coinId',
-          name: 'coinDetail',
-          builder: (context, state) =>
-              CoinDetailScreen(coinId: state.pathParameters['coinId'] ?? ''),
-        ),
-      ],
-    );
-
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'WallStreet',
       debugShowCheckedModeBanner: false,
       theme: alphaEdgeTheme,
-      routeInformationParser: goRouter.routeInformationParser,
-      routerDelegate: goRouter.routerDelegate,
-      routeInformationProvider: goRouter.routeInformationProvider,
+      routerConfig: _router,
     );
   }
 }
 
-class AppShell extends ConsumerWidget {
+class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child});
   final Widget child;
 
   static const _tabs = [
     ('dashboard', '/'),
-    ('trades',    '/trades'),
+    ('tax',       '/tax'),
     ('portfolio', '/portfolio'),
     ('learn',     '/learn'),
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
     final currentIndex = _indexFor(location);
 
@@ -78,6 +75,7 @@ class AppShell extends ConsumerWidget {
           border: Border(top: BorderSide(color: kBorder)),
         ),
         child: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
           currentIndex: currentIndex,
           onTap: (i) => context.goNamed(_tabs[i].$1),
           items: const [
@@ -88,7 +86,7 @@ class AppShell extends ConsumerWidget {
             BottomNavigationBarItem(
                 icon: Icon(Icons.receipt_long_outlined),
                 activeIcon: Icon(Icons.receipt_long),
-                label: 'Trades'),
+                label: 'Tax'),
             BottomNavigationBarItem(
                 icon: Icon(Icons.account_balance_wallet_outlined),
                 activeIcon: Icon(Icons.account_balance_wallet),
@@ -104,7 +102,7 @@ class AppShell extends ConsumerWidget {
   }
 
   int _indexFor(String loc) {
-    if (loc.startsWith('/trades'))    return 1;
+    if (loc.startsWith('/tax'))       return 1;
     if (loc.startsWith('/portfolio')) return 2;
     if (loc.startsWith('/learn'))     return 3;
     return 0;

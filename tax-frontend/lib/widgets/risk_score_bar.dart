@@ -1,49 +1,34 @@
 import 'package:flutter/material.dart';
 
-class RiskScoreBar extends StatelessWidget {
-  final int score;
+import '../utils/theme.dart';
 
+/// Risk from 1 (calm) to 10 (volatile).
+class RiskScoreBar extends StatelessWidget {
   const RiskScoreBar({super.key, required this.score});
 
-  Color get zoneColor {
-    if (score <= 3) return const Color(0xFF00C896);
-    if (score <= 6) return Colors.amber;
-    return Colors.redAccent;
-  }
+  final int score;
+
+  Color get zoneColor => score <= 3 ? kGreen : (score <= 6 ? const Color(0xFFE0B04A) : kRed);
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
+        Expanded(
+          child: Container(
+            height: 6,
+            decoration: BoxDecoration(color: kBorder, borderRadius: BorderRadius.circular(3)),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: (score.clamp(0, 10)) / 10,
               child: Container(
-                height: 10,
-                decoration: BoxDecoration(
-                  color: Colors.white12,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: score / 10,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: zoneColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
+                decoration: BoxDecoration(color: zoneColor, borderRadius: BorderRadius.circular(3)),
               ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              '$score/10',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
+          ),
         ),
+        const SizedBox(width: 10),
+        Text('$score/10', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ],
     );
   }

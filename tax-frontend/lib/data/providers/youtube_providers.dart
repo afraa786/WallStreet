@@ -5,14 +5,14 @@ import '../../services/youtube_key_provider.dart';
 
 // Queries per category chip
 const Map<String, String> learnTopics = {
-  'All':      'cryptocurrency investing explained india 2025',
-  'Bitcoin':  'bitcoin explained beginner 2025',
-  'Ethereum': 'ethereum how it works explained',
-  'Tax':      'crypto tax india itr schedule vda 2025',
-  'Beginner': 'how to start crypto investing india beginner',
-  'DeFi':     'defi decentralized finance explained',
-  'Trading':  'crypto trading strategy india technical analysis',
-  'NFT':      'nft explained india how to buy',
+  'All':        'stock market investing explained india',
+  'Beginner':   'how to start investing in stocks india beginner',
+  'Tax':        'capital gains tax on shares india stcg ltcg 112a',
+  'Technical':  'technical analysis rsi macd moving average nse stocks',
+  'Fundamental':'fundamental analysis indian stocks pe ratio balance sheet',
+  'Mutual Funds':'mutual funds sip index fund india explained',
+  'IPO':        'how to apply ipo india nse bse',
+  'F&O':        'futures and options basics india nse risk',
 };
 
 final youtubeRepoProvider = Provider((_) => YoutubeRepository());
@@ -20,20 +20,20 @@ final youtubeRepoProvider = Provider((_) => YoutubeRepository());
 // Selected topic chip
 final selectedLearnTopicProvider = StateProvider<String>((ref) => 'All');
 
-// Active coin context — set by coin detail screen so Learn tab shows coin videos
-final learnCoinContextProvider = StateProvider<String?>((ref) => null);
+// Set by the stock screen so Learn shows videos about that company
+final learnStockContextProvider = StateProvider<String?>((ref) => null);
 
 final youtubeVideosProvider =
     FutureProvider.autoDispose<List<YoutubeVideoModel>>((ref) async {
   final apiKey = ref.watch(youtubeApiKeyProvider);
   if (apiKey.isEmpty) return [];
 
-  final coinCtx = ref.watch(learnCoinContextProvider);
+  final stockCtx = ref.watch(learnStockContextProvider);
   final topic = ref.watch(selectedLearnTopicProvider);
 
-  // If a coin is in context and topic is All, search for that coin
-  final query = (coinCtx != null && topic == 'All')
-      ? '$coinCtx cryptocurrency explained india'
+  // With a stock in context and topic All, search for that company
+  final query = (stockCtx != null && topic == 'All')
+      ? '$stockCtx share analysis'
       : learnTopics[topic] ?? learnTopics['All']!;
 
   return ref.watch(youtubeRepoProvider).fetchVideos(

@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/providers/coin_providers.dart';
-import '../data/providers/market_providers.dart';
-import '../data/repositories/coin_repository.dart';
+import '../data/models/stock_models.dart';
+import '../data/providers/providers.dart';
 import '../utils/formatters.dart';
 import '../utils/theme.dart';
 import '../widgets/candlestick_chart.dart';
 import '../widgets/loading_shimmer.dart';
+import '../widgets/signal_badge.dart';
+import '../widgets/ui.dart';
+
+const chartRanges = ['1mo', '3mo', '6mo', '1y'];
+const chartRangeLabels = {'5d': '5D', '1mo': '1M', '3mo': '3M', '6mo': '6M', '1y': '1Y', '2y': '2Y', '5y': '5Y'};
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -18,43 +22,30 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
-  final _coinController = TextEditingController();
-  String? _chartCoinId;
+  String? _chartStockId;
+  String _range = '3mo';
+  bool _showGainers = true;
 
-  @override
-  void dispose() {
-    _coinController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _trackCoin(BuildContext context) async {
-    final coinId = _coinController.text.trim().toLowerCase();
-    if (coinId.isEmpty) return;
+  Future<void> _addStock() async {
+    final hit = await pickStock(context, title: 'ADD TO WATCHLIST');
+    if (hit == null || !mounted) return;
     try {
-      await ref.read(coinRepositoryProvider).trackCoin(coinId);
-      _coinController.clear();
-      if (context.mounted) Navigator.of(context).pop();
-      ref.invalidate(trackedCoinsProvider);
+      await ref.read(repoProvider).track(hit.stockId);
+      ref.invalidate(watchlistProvider);
+      if (mounted) showMessage(context, '${hit.symbol} added to your watchlist');
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      if (mounted) showMessage(context, e);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final market   = ref.watch(marketGlobalProvider);
-    final trending = ref.watch(trendingCoinsProvider);
-    final watchlist = ref.watch(trackedCoinsProvider);
+    final indices = ref.watch(indicesProvider);
+    final movers = ref.watch(moversProvider);
+    final watchlist = ref.watch(watchlistProvider);
 
-    // Default chart coin = first tracked coin
-    final chartId = _chartCoinId ??
-        watchlist.whenOrNull(data: (c) => c.isNotEmpty ? c.first.coinId : null);
-    final ohlc = chartId != null
-        ? ref.watch(ohlcProvider('$chartId|30'))
-        : null;
+    final stocks = watchlist.valueOrNull ?? const <Stock>[];
+    final chartId = _chartStockId ?? (stocks.isNotEmpty ? stocks.first.stockId : null);
 
     return Scaffold(
       backgroundColor: kBg,
@@ -62,12 +53,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         title: const Text('WALLSTREET'),
         actions: [
           IconButton(
+            tooltip: 'Add stock',
             icon: const Icon(Icons.add, color: kWhite),
-            onPressed: () => _showTrackSheet(context),
+            onPressed: _addStock,
           ),
           IconButton(
+            tooltip: 'Compare',
+            icon: const Icon(Icons.compare_arrows, color: kGray1, size: 20),
+            onPressed: () => context.go('/compare'),
+          ),
+          IconButton(
+            tooltip: 'Alerts',
+            icon: const Icon(Icons.notifications_none, color: kGray1, size: 20),
+            onPressed: () => context.go('/alerts'),
+          ),
+          IconButton(
+            tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined, color: kGray1, size: 20),
-            onPressed: () => context.goNamed('settings'),
+            onPressed: () => context.go('/settings'),
           ),
         ],
       ),
@@ -75,193 +78,106 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         color: kWhite,
         backgroundColor: kCard,
         onRefresh: () async {
-          ref.invalidate(marketGlobalProvider);
-          ref.invalidate(trendingCoinsProvider);
-          ref.invalidate(trackedCoinsProvider);
+          ref.invalidate(indicesProvider);
+          ref.invalidate(moversProvider);
+          ref.invalidate(watchlistProvider);
         },
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Market ticker bar ──────────────────────────────────────────
-              market.when(
-                data: (m) => _MarketTicker(market: m),
-                loading: () => const SizedBox(height: 36, child: LoadingShimmer(itemCount: 1)),
-                error: (e, _) => const SizedBox.shrink(),
-              ),
+          padding: const EdgeInsets.only(bottom: 100),
+          children: [
+            // ── Indices ────────────────────────────────────────────────────
+            indices.when(
+              data: (list) => _IndexStrip(indices: list),
+              loading: () => const SizedBox(height: 74, child: LoadingShimmer(itemCount: 1)),
+              error: (e, _) => ErrorText(e, onRetry: () => ref.invalidate(indicesProvider)),
+            ),
 
-              // ── Main candlestick chart ─────────────────────────────────────
-              if (chartId != null) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Row(
-                    children: [
-                      Text(chartId.toUpperCase(),
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.5,
-                              color: kWhite)),
-                      const SizedBox(width: 8),
-                      const Text('/ USD  30D',
-                          style: TextStyle(fontSize: 11, color: kGray2)),
-                      const Spacer(),
-                      // Coin selector chips
-                      watchlist.whenOrNull(
-                        data: (coins) => coins.length > 1
-                            ? SizedBox(
-                                height: 24,
-                                child: ListView(
-                                  shrinkWrap: true,
-                                  scrollDirection: Axis.horizontal,
-                                  children: coins
-                                      .take(4)
-                                      .map((c) => GestureDetector(
-                                            onTap: () => setState(
-                                                () => _chartCoinId = c.coinId),
-                                            child: Container(
-                                              margin: const EdgeInsets.only(left: 6),
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 8, vertical: 3),
-                                              decoration: BoxDecoration(
-                                                color: _chartCoinId == c.coinId ||
-                                                        (chartId == c.coinId)
-                                                    ? kWhite
-                                                    : kSurface,
-                                                borderRadius: BorderRadius.circular(4),
-                                                border: Border.all(color: kBorder),
-                                              ),
-                                              child: Text(
-                                                c.symbol.toUpperCase(),
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: _chartCoinId == c.coinId ||
-                                                          (chartId == c.coinId)
-                                                      ? kBg
-                                                      : kGray1,
-                                                ),
-                                              ),
-                                            ),
-                                          ))
-                                      .toList(),
-                                ),
-                              )
-                            : null,
-                      ) ?? const SizedBox.shrink(),
-                    ],
+            // ── Chart ──────────────────────────────────────────────────────
+            if (chartId != null) ...[
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Text(tickerOf(chartId),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+                    const Spacer(),
+                    ChoiceRow(
+                      options: chartRanges,
+                      labels: chartRangeLabels,
+                      selected: _range,
+                      onSelect: (r) => setState(() => _range = r),
+                    ),
+                  ],
+                ),
+              ),
+              if (stocks.length > 1)
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    children: stocks
+                        .map((s) => Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceRow(
+                                options: [s.stockId],
+                                labels: {s.stockId: s.symbol},
+                                selected: chartId,
+                                onSelect: (id) => setState(() => _chartStockId = id),
+                              ),
+                            ))
+                        .toList(),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: ohlc == null
-                      ? const SizedBox(height: 240, child: LoadingShimmer(itemCount: 1))
-                      : ohlc.when(
-                          loading: () => const SizedBox(
-                              height: 240, child: LoadingShimmer(itemCount: 1)),
-                          error: (e, _) => SizedBox(
-                              height: 80,
-                              child: Center(
-                                  child: Text('Chart unavailable',
-                                      style: TextStyle(color: kGray2, fontSize: 12)))),
-                          data: (candles) => CandlestickChart(
-                              candles: candles, height: 240),
-                        ),
-                ),
-              ],
-
-              const SizedBox(height: 20),
-
-              // ── Trending ───────────────────────────────────────────────────
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('TRENDING',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2,
-                        color: kGray1)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: ref.watch(candlesProvider('$chartId|$_range')).when(
+                      loading: () => const SizedBox(height: 244, child: LoadingShimmer(itemCount: 1)),
+                      error: (e, _) => SizedBox(height: 80, child: Center(child: ErrorText(e))),
+                      data: (candles) => CandlestickChart(candles: candles, height: 220),
+                    ),
               ),
-              const SizedBox(height: 10),
-              trending.when(
-                data: (list) => _TrendingRow(coins: list),
-                loading: () => const SizedBox(
-                    height: 80, child: LoadingShimmer(itemCount: 1)),
-                error: (e, _) => const SizedBox.shrink(),
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── Watchlist ──────────────────────────────────────────────────
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text('WATCHLIST',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2,
-                        color: kGray1)),
-              ),
-              const SizedBox(height: 10),
-              watchlist.when(
-                data: (coins) => coins.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text('Tap + to track a coin.',
-                            style: TextStyle(color: kGray2, fontSize: 13)))
-                    : Column(
-                        children: coins
-                            .map((coin) => _WatchlistTile(
-                                  coin: coin,
-                                  onTap: () => context.go('/coin/${coin.coinId}'),
-                                ))
-                            .toList(),
-                      ),
-                loading: () => const LoadingShimmer(),
-                error: (e, _) => Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(e.toString(),
-                        style: const TextStyle(color: kRed, fontSize: 12))),
-              ),
-              const SizedBox(height: 100),
             ],
-          ),
-        ),
-      ),
-    );
-  }
 
-  void _showTrackSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: kCard,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('TRACK COIN',
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 2)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _coinController,
-              autofocus: true,
-              decoration: const InputDecoration(
-                  hintText: 'bitcoin, ethereum, solana...',
-                  hintStyle: TextStyle(color: kGray2)),
-              onSubmitted: (_) => _trackCoin(context),
+            const SizedBox(height: 24),
+
+            // ── Movers ─────────────────────────────────────────────────────
+            SectionLabel(
+              'NIFTY 50 MOVERS',
+              trailing: ChoiceRow(
+                options: const ['gainers', 'losers'],
+                labels: const {'gainers': 'GAINERS', 'losers': 'LOSERS'},
+                selected: _showGainers ? 'gainers' : 'losers',
+                onSelect: (v) => setState(() => _showGainers = v == 'gainers'),
+              ),
             ),
-            const SizedBox(height: 14),
-            ElevatedButton(
-                onPressed: () => _trackCoin(context),
-                child: const Text('TRACK')),
+            movers.when(
+              data: (m) => _MoversRow(movers: _showGainers ? m.gainers : m.losers),
+              loading: () => const SizedBox(height: 84, child: LoadingShimmer(itemCount: 1)),
+              error: (e, _) => ErrorText(e, onRetry: () => ref.invalidate(moversProvider)),
+            ),
+
+            const SizedBox(height: 24),
+
+            // ── Watchlist ──────────────────────────────────────────────────
+            const SectionLabel('WATCHLIST'),
+            watchlist.when(
+              data: (list) => list.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.playlist_add,
+                      title: 'Your watchlist is empty.',
+                      body: 'Tap + to add NSE or BSE stocks. Prices refresh every 5 minutes while the market is open.',
+                    )
+                  : Column(
+                      children: list
+                          .map((s) => _WatchlistTile(stock: s, onTap: () => context.push('/stock/${s.stockId}')))
+                          .toList(),
+                    ),
+              loading: () => const LoadingShimmer(),
+              error: (e, _) => ErrorText(e, onRetry: () => ref.invalidate(watchlistProvider)),
+            ),
           ],
         ),
       ),
@@ -269,76 +185,86 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-// ── Market ticker ─────────────────────────────────────────────────────────────
-
-class _MarketTicker extends StatelessWidget {
-  const _MarketTicker({required this.market});
-  final dynamic market;
+class _IndexStrip extends StatelessWidget {
+  const _IndexStrip({required this.indices});
+  final List<IndexQuote> indices;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
       color: kSurface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _item('MCAP', formatCompact(market.totalMarketCapUsd)),
-          _item('VOL 24H', formatCompact(market.volume24hUsd)),
-          _item('BTC DOM', '${market.btcDominance.toStringAsFixed(1)}%'),
-        ],
+      height: 74,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        itemCount: indices.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 22),
+        itemBuilder: (_, i) {
+          final x = indices[i];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(x.name, style: const TextStyle(color: kGray2, fontSize: 10, letterSpacing: 1)),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Text(formatNumber(x.value), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 6),
+                  ChangeText(x.changePercent, size: 10),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
-
-  Widget _item(String label, String value) => Row(children: [
-        Text('$label ', style: const TextStyle(color: kGray2, fontSize: 11)),
-        Text(value,
-            style: const TextStyle(
-                color: kWhite, fontSize: 11, fontWeight: FontWeight.w700)),
-      ]);
 }
 
-// ── Trending row ──────────────────────────────────────────────────────────────
-
-class _TrendingRow extends StatelessWidget {
-  const _TrendingRow({required this.coins});
-  final List<dynamic> coins;
+class _MoversRow extends StatelessWidget {
+  const _MoversRow({required this.movers});
+  final List<Mover> movers;
 
   @override
   Widget build(BuildContext context) {
+    if (movers.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Text('No movers yet today.', style: TextStyle(color: kGray2, fontSize: 12)),
+      );
+    }
     return SizedBox(
-      height: 72,
+      height: 84,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: coins.length,
+        itemCount: movers.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
-          final c = coins[i];
+          final m = movers[i];
           return GestureDetector(
-            onTap: () => context.go('/coin/${c.coinId}'),
+            onTap: () => context.push('/stock/${m.stockId}'),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              width: 128,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                  color: kCard,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: kBorder)),
+                color: kCard,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: kBorder),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(c.symbol.toUpperCase(),
-                      style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: kWhite)),
-                  const SizedBox(height: 3),
-                  Text(
-                    '\$${c.priceUsd < 1 ? c.priceUsd.toStringAsFixed(6) : c.priceUsd.toStringAsFixed(2)}',
-                    style: const TextStyle(fontSize: 11, color: kGray1),
-                  ),
+                  Text(m.symbol,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(formatInr(m.price), style: const TextStyle(fontSize: 11, color: kGray1)),
+                  const SizedBox(height: 2),
+                  ChangeText(m.changePercent, size: 11),
                 ],
               ),
             ),
@@ -349,78 +275,56 @@ class _TrendingRow extends StatelessWidget {
   }
 }
 
-// ── Watchlist tile ────────────────────────────────────────────────────────────
-
 class _WatchlistTile extends StatelessWidget {
-  const _WatchlistTile({required this.coin, required this.onTap});
-  final dynamic coin;
+  const _WatchlistTile({required this.stock, required this.onTap});
+  final Stock stock;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final snap = coin.priceSnapshot;
-    final change = (snap?.priceChange24hPercent ?? 0.0) as double;
-    final isUp = change >= 0;
-
+    final q = stock.quote;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-            color: kCard,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: kBorder)),
+          color: kCard,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: kBorder),
+        ),
         child: Row(
           children: [
-            // Symbol box
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  border: Border.all(color: kBorder),
-                  borderRadius: BorderRadius.circular(4)),
-              child: Text(
-                (coin.symbol as String).substring(0, (coin.symbol as String).length.clamp(0, 3)).toUpperCase(),
-                style: const TextStyle(
-                    fontSize: 10, fontWeight: FontWeight.w700, color: kWhite),
-              ),
-            ),
+            TickerBox(stock.symbol),
             const SizedBox(width: 12),
-            // Name
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(coin.name as String,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w700)),
-                  Text(coin.symbol.toUpperCase() as String,
-                      style:
-                          const TextStyle(fontSize: 11, color: kGray2)),
+                  Text(stock.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text('${stock.symbol} · ${stock.exchange}', style: const TextStyle(fontSize: 10, color: kGray2)),
+                      if (stock.signal != null) ...[
+                        const SizedBox(width: 8),
+                        SignalBadge(signal: stock.signal!.signal),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),
-            // Price + change
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  snap != null
-                      ? '\$${(snap.priceUsd as double) < 1 ? (snap.priceUsd as double).toStringAsFixed(6) : (snap.priceUsd as double).toStringAsFixed(2)}'
-                      : '—',
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${isUp ? '+' : ''}${change.toStringAsFixed(2)}%',
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: isUp ? kGreen : kRed,
-                      fontWeight: FontWeight.w600),
-                ),
+                Text(q != null ? formatInr(q.price) : '—', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                if (q != null) ChangeText(q.changePercent),
               ],
             ),
           ],

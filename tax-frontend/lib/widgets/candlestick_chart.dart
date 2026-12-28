@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../data/models/ohlc_model.dart';
+import '../data/models/stock_models.dart';
+import '../utils/formatters.dart';
 import '../utils/theme.dart';
 
 class CandlestickChart extends StatefulWidget {
@@ -9,7 +10,7 @@ class CandlestickChart extends StatefulWidget {
     this.height = 220,
   });
 
-  final List<OhlcModel> candles;
+  final List<Candle> candles;
   final double height;
 
   @override
@@ -30,8 +31,8 @@ class _CandlestickChartState extends State<CandlestickChart> {
       );
     }
 
-    final candles = widget.candles.length > 60
-        ? widget.candles.sublist(widget.candles.length - 60)
+    final candles = widget.candles.length > 130
+        ? widget.candles.sublist(widget.candles.length - 130)
         : widget.candles;
 
     return Column(
@@ -47,15 +48,12 @@ class _CandlestickChartState extends State<CandlestickChart> {
         const SizedBox(height: 4),
         SizedBox(
           height: widget.height,
-          child: MouseRegion(
-            onHover: (event) {
-              final box = context.findRenderObject() as RenderBox?;
-              if (box == null) return;
-              final localX = event.localPosition.dx;
-              final candleWidth = box.size.width / candles.length;
-              final idx = (localX / candleWidth).floor().clamp(0, candles.length - 1);
-              if (idx != _hoveredIndex) setState(() => _hoveredIndex = idx);
-            },
+          child: GestureDetector(
+            onTapDown: (d) => _pick(d.localPosition.dx, candles.length),
+            onHorizontalDragUpdate: (d) => _pick(d.localPosition.dx, candles.length),
+            onHorizontalDragEnd: (_) => setState(() => _hoveredIndex = null),
+            child: MouseRegion(
+            onHover: (event) => _pick(event.localPosition.dx, candles.length),
             onExit: (_) => setState(() => _hoveredIndex = null),
             child: CustomPaint(
               size: Size.infinite,
@@ -65,29 +63,42 @@ class _CandlestickChartState extends State<CandlestickChart> {
               ),
             ),
           ),
+          ),
         ),
       ],
     );
+  }
+
+  void _pick(double x, int count) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || count == 0) return;
+    final idx = (x / (box.size.width / count)).floor().clamp(0, count - 1);
+    if (idx != _hoveredIndex) setState(() => _hoveredIndex = idx);
   }
 }
 
 class _HoverInfo extends StatelessWidget {
   const _HoverInfo({required this.candle});
-  final OhlcModel candle;
+  final Candle candle;
 
   @override
   Widget build(BuildContext context) {
     final color = candle.isBullish ? kGreen : kRed;
-    return Row(
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
       children: [
+        Text('${formatDate(candle.time)}  ', style: const TextStyle(color: kGray1, fontSize: 11)),
         _tag('O', candle.open, color),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         _tag('H', candle.high, color),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         _tag('L', candle.low, color),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         _tag('C', candle.close, color),
       ],
+    ),
     );
   }
 
@@ -98,9 +109,7 @@ class _HoverInfo extends StatelessWidget {
                 text: '$label ',
                 style: const TextStyle(color: kGray2, fontSize: 11)),
             TextSpan(
-                text: val >= 1000
-                    ? '\$${val.toStringAsFixed(0)}'
-                    : '\$${val.toStringAsFixed(4)}',
+                text: formatNumber(val),
                 style: TextStyle(
                     color: color, fontSize: 11, fontWeight: FontWeight.w700)),
           ],
@@ -111,7 +120,7 @@ class _HoverInfo extends StatelessWidget {
 class _CandlePainter extends CustomPainter {
   _CandlePainter({required this.candles, this.hoveredIndex});
 
-  final List<OhlcModel> candles;
+  final List<Candle> candles;
   final int? hoveredIndex;
 
   @override
@@ -124,7 +133,7 @@ class _CandlePainter extends CustomPainter {
     if (range == 0) return;
 
     final candleWidth = size.width / candles.length;
-    final bodyWidth   = (candleWidth * 0.55).clamp(2.0, 12.0);
+    final bodyWidth   = (candleWidth * 0.55).clamp(1.0, 12.0);
     final wickWidth   = 1.0;
 
     double toY(double price) =>

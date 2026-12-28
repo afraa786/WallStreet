@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 
 import '../data/providers/youtube_providers.dart';
 import '../data/models/youtube_video_model.dart';
 import '../services/youtube_key_provider.dart';
+import '../services/open_url.dart';
+import '../utils/theme.dart';
 import '../widgets/loading_shimmer.dart';
 
 class LearnScreen extends ConsumerWidget {
@@ -14,26 +14,26 @@ class LearnScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final apiKey = ref.watch(youtubeApiKeyProvider);
-    final coinCtx = ref.watch(learnCoinContextProvider);
+    final stockCtx = ref.watch(learnStockContextProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Learn'),
-            if (coinCtx != null)
-              Text('Showing: $coinCtx videos',
+            const Text('LEARN'),
+            if (stockCtx != null)
+              Text('Videos about $stockCtx',
                   style: const TextStyle(fontSize: 12, color: Colors.white54)),
           ],
         ),
         actions: [
-          if (coinCtx != null)
+          if (stockCtx != null)
             IconButton(
               icon: const Icon(Icons.close, size: 18),
-              tooltip: 'Clear coin filter',
+              tooltip: 'Clear stock filter',
               onPressed: () =>
-                  ref.read(learnCoinContextProvider.notifier).state = null,
+                  ref.read(learnStockContextProvider.notifier).state = null,
             ),
         ],
       ),
@@ -72,8 +72,7 @@ class _NoKeyBanner extends ConsumerWidget {
                 style: TextStyle(color: Colors.white54, fontSize: 13)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: () => html.window
-                  .open('https://console.cloud.google.com/apis/library/youtube.googleapis.com', '_blank'),
+              onPressed: () => openUrl('https://console.cloud.google.com/apis/library/youtube.googleapis.com'),
               icon: const Icon(Icons.open_in_new, size: 16),
               label: const Text('Open Google Cloud Console'),
             ),
@@ -111,24 +110,24 @@ class _VideoContent extends ConsumerWidget {
                   selected: selected,
                   onSelected: (_) {
                     ref.read(selectedLearnTopicProvider.notifier).state = topic;
-                    // Clear coin context when user picks a specific topic
+                    // Picking a topic clears the stock filter
                     if (topic != 'All') {
-                      ref.read(learnCoinContextProvider.notifier).state = null;
+                      ref.read(learnStockContextProvider.notifier).state = null;
                     }
                   },
-                  selectedColor: const Color(0xFF00C896),
+                  selectedColor: kWhite,
                   labelStyle: TextStyle(
                     color: selected ? Colors.black : Colors.white70,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
-                  backgroundColor: const Color(0xFF161B22),
+                  backgroundColor: kCard,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
+                      borderRadius: BorderRadius.circular(4)),
                   side: BorderSide(
                       color: selected
-                          ? const Color(0xFF00C896)
-                          : Colors.white12),
+                          ? kWhite
+                          : kBorder),
                 ),
               );
             }).toList(),
@@ -191,12 +190,12 @@ class _VideoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => html.window.open(video.youtubeUrl, '_blank'),
+      onTap: () => openUrl(video.youtubeUrl),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF161B22),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white10),
+          color: kCard,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: kBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,7 +203,7 @@ class _VideoCard extends StatelessWidget {
             // Thumbnail
             ClipRRect(
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(14)),
+                  const BorderRadius.vertical(top: Radius.circular(6)),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -216,14 +215,14 @@ class _VideoCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
                             height: 110,
-                            color: const Color(0xFF0D1117),
+                            color: kSurface,
                             child: const Icon(Icons.video_library,
                                 color: Colors.white24, size: 36),
                           ),
                         )
                       : Container(
                           height: 110,
-                          color: const Color(0xFF0D1117),
+                          color: kSurface,
                           child: const Icon(Icons.video_library,
                               color: Colors.white24, size: 36),
                         ),
@@ -231,7 +230,7 @@ class _VideoCard extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.9),
+                      color: Colors.red.withAlpha(230),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.play_arrow,
@@ -263,7 +262,7 @@ class _VideoCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 11, color: Color(0xFF00C896)),
+                        fontSize: 11, color: kGray1),
                   ),
                 ],
               ),

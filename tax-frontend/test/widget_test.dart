@@ -1,43 +1,43 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:alpharedge_flutter/data/models/coin_model.dart';
-import 'package:alpharedge_flutter/data/models/market_global_model.dart';
-import 'package:alpharedge_flutter/data/models/trending_model.dart';
-import 'package:alpharedge_flutter/data/providers/coin_providers.dart';
-import 'package:alpharedge_flutter/data/providers/market_providers.dart';
+import 'package:alpharedge_flutter/data/models/stock_models.dart';
+import 'package:alpharedge_flutter/data/providers/providers.dart';
 import 'package:alpharedge_flutter/main.dart';
+import 'package:alpharedge_flutter/utils/formatters.dart';
 
 void main() {
-  testWidgets('AlphaEdge app loads', (WidgetTester tester) async {
+  testWidgets('Markets screen shows indices and the watchlist', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          marketGlobalProvider.overrideWith(
-            (_) async => MarketGlobalModel(
-              totalMarketCapUsd: 0,
-              volume24hUsd: 0,
-              btcDominance: 0,
-            ),
-          ),
-          trendingCoinsProvider.overrideWith(
-            (_) async => const <TrendingModel>[],
-          ),
-          trackedCoinsProvider.overrideWith(
-            (_) async => const <CoinModel>[],
-          ),
+          indicesProvider.overrideWith((_) async => [
+                IndexQuote(symbol: '^NSEI', name: 'NIFTY 50', value: 25296.65, change: 16.25, changePercent: 0.06),
+              ]),
+          moversProvider.overrideWith((_) async => Movers(gainers: [], losers: [])),
+          watchlistProvider.overrideWith((_) async => []),
         ],
-        child: const AlphaEdgeApp(),
+        child: const WallStreetApp(),
       ),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('AlphaEdge'), findsOneWidget);
+    expect(find.text('WALLSTREET'), findsOneWidget);
+    expect(find.text('NIFTY 50'), findsOneWidget);
+    expect(find.text('25,296.65'), findsOneWidget);
+    expect(find.text('Your watchlist is empty.'), findsOneWidget);
+  });
+
+  test('financial year runs April to March', () {
+    expect(financialYearOf(DateTime(2026, 3, 31)), '2025-26');
+    expect(financialYearOf(DateTime(2026, 4, 1)), '2026-27');
+  });
+
+  test('rupees use Indian grouping', () {
+    expect(formatInr(125000), '₹1,25,000.00');
+    expect(formatInrSigned(-1800), '-₹1,800.00');
+    expect(tickerOf('RELIANCE.NS'), 'RELIANCE');
+    expect(formatVolume(5363459), '53.6L');
   });
 }

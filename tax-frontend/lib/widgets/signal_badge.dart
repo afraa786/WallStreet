@@ -1,42 +1,27 @@
 import 'package:flutter/material.dart';
 
+import '../utils/theme.dart';
+
+/// BUY / HOLD / SELL with its strength, in the app's green, grey and red.
 class SignalBadge extends StatelessWidget {
+  const SignalBadge({super.key, required this.signal, this.strength = ''});
+
   final String signal;
   final String strength;
 
-  const SignalBadge({super.key, required this.signal, required this.strength});
-
-  Color get badgeColor {
-    if (signal == 'BUY') return const Color(0xFF00C896);
-    if (signal == 'SELL') return Colors.redAccent;
-    return Colors.grey;
-  }
+  Color get color => signal == 'BUY' ? kGreen : (signal == 'SELL' ? kRed : kGray1);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: badgeColor.withOpacity(0.16),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: badgeColor.withOpacity(0.35)),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: color),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            signal,
-            style: TextStyle(
-              color: badgeColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            strength,
-            style: TextStyle(color: Colors.white70, fontSize: 12),
-          ),
-        ],
+      child: Text(
+        strength.isEmpty ? signal : '$signal · $strength',
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1),
       ),
     );
   }

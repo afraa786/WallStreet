@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/api_client.dart';
+import '../services/user_prefs.dart';
 import '../services/youtube_key_provider.dart';
+import 'package:go_router/go_router.dart';
 import '../utils/theme.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -15,24 +17,28 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _urlController;
   late final TextEditingController _ytController;
+  late final TextEditingController _emailController;
 
   @override
   void initState() {
     super.initState();
     _urlController = TextEditingController(text: ref.read(apiBaseUrlProvider));
     _ytController  = TextEditingController(text: ref.read(youtubeApiKeyProvider));
+    _emailController = TextEditingController(text: ref.read(alertEmailProvider));
   }
 
   @override
   void dispose() {
     _urlController.dispose();
     _ytController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     await ref.read(apiBaseUrlProvider.notifier).updateBaseUrl(_urlController.text);
     await ref.read(youtubeApiKeyProvider.notifier).update(_ytController.text);
+    await ref.read(alertEmailProvider.notifier).update(_emailController.text);
     if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Settings saved.')));
@@ -42,8 +48,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SETTINGS')),
-      body: Padding(
+      appBar: AppBar(
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/')),
+        title: const Text('SETTINGS'),
+      ),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,6 +63,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               controller: _urlController,
               decoration: const InputDecoration(
                   hintText: 'http://localhost:8080'),
+            ),
+            const SizedBox(height: 24),
+
+            _label('ALERT EMAIL'),
+            const SizedBox(height: 4),
+            const Text('Price alerts are emailed here.', style: TextStyle(color: kGray2, fontSize: 11)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(hintText: 'you@example.com'),
             ),
             const SizedBox(height: 24),
 
@@ -80,8 +100,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _label('ABOUT'),
             const SizedBox(height: 10),
             const Text(
-              'WallStreet — Indian crypto intelligence platform.\n'
-              'Real-time prices · Technical signals · Tax calculator · Portfolio P&L.',
+              'WallStreet: NSE and BSE stocks in one place.\n'
+              'Live prices · Technical signals · Capital gains tax · Portfolio P&L.\n'
+              'Prices come from Yahoo Finance and can be delayed. Nothing here is investment or tax advice.',
               style: TextStyle(color: kGray2, fontSize: 12, height: 1.6),
             ),
           ],

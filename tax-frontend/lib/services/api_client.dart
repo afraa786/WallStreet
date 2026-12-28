@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,7 +44,7 @@ class ApiClient {
           BaseOptions(
             baseUrl: '${host.trim().replaceAll(RegExp(r'/+$'), '')}/api/v1',
             connectTimeout: const Duration(seconds: 10),
-            receiveTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 20),
             responseType: ResponseType.json,
           ),
         ) {
@@ -54,33 +54,31 @@ class ApiClient {
         return handler.next(options);
       },
       onError: (e, handler) {
-        if (e.response != null) {
-          final status = e.response?.statusCode ?? 0;
-          if (status == 404) {
-            handler.reject(DioException(
-              requestOptions: e.requestOptions,
-              error: 'Coin not found or not tracked yet',
-            ));
-            return;
-          }
-          if (status == 429) {
-            handler.reject(DioException(
-              requestOptions: e.requestOptions,
-              error: 'CoinGecko rate limit hit — please try again in 1 minute',
-            ));
-            return;
-          }
-          if (status >= 500) {
-            handler.reject(DioException(
-              requestOptions: e.requestOptions,
-              error: 'Server error. Please try again later.',
-            ));
-            return;
-          }
-        }
-        handler.next(e);
+        handler.reject(DioException(
+          requestOptions: e.requestOptions,
+          response: e.response,
+          error: _messageFor(e),
+        ));
       },
     ));
+  }
+
+  /// Turns a failed request into one sentence for the user, preferring the server's own message.
+  static String _messageFor(DioException e) {
+    final status = e.response?.statusCode;
+    final body = e.response?.data;
+    if (body is Map) {
+      final errors = body['errors'];
+      if (errors is Map && errors.isNotEmpty) return '${errors.values.first}';
+      final detail = body['detail'];
+      if (detail is String && detail.isNotEmpty && status != null && status < 500) return detail;
+    }
+    if (status == null) return 'Cannot reach the WallStreet server. Check the backend URL in Settings.';
+    if (status == 404) return 'Not found. Check the stock symbol.';
+    if (status == 429) return 'Market data limit reached. Try again in a minute.';
+    if (status == 502) return 'Market data is unavailable right now. Try again shortly.';
+    if (status >= 500) return 'Server error. Please try again later.';
+    return 'Request failed ($status).';
   }
 
   Future<T> get<T>(String path,
@@ -100,10 +98,12 @@ class ApiClient {
 
   Future<T> post<T>(String path,
       {Map<String, dynamic>? data,
+      Map<String, dynamic>? queryParameters,
       Map<String, dynamic>? headers}) async {
     try {
       final response = await _dio.post<T>(path,
           data: data,
+          queryParameters: queryParameters,
           options: headers != null ? Options(headers: headers) : null);
       return response.data as T;
     } on DioException catch (error) {
