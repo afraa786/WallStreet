@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers/providers.dart';
+import '../services/alert_watcher.dart';
 import '../services/user_prefs.dart';
 import '../utils/formatters.dart';
 import '../utils/theme.dart';
@@ -55,13 +56,18 @@ class _AlertSheetState extends ConsumerState<_AlertSheet> {
   Future<void> _save() async {
     final target = double.tryParse(_price.text.trim());
     final email = _email.text.trim();
+    final byEmail = ref.read(repoProvider).alertsByEmail;
     if (target == null || target <= 0) return showMessage(context, 'Enter a target price.');
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+    if (byEmail && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       return showMessage(context, 'Enter the email to notify.');
     }
     setState(() => _saving = true);
     try {
-      await ref.read(alertEmailProvider.notifier).update(email);
+      if (byEmail) {
+        await ref.read(alertEmailProvider.notifier).update(email);
+      } else {
+        await AlertNotifications.requestPermission();
+      }
       await ref.read(repoProvider).createAlert(stockId: widget.stockId, above: _above, target: target, email: email);
       ref.invalidate(alertsProvider);
       if (mounted) {
@@ -77,6 +83,7 @@ class _AlertSheetState extends ConsumerState<_AlertSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final byEmail = ref.watch(repoProvider).alertsByEmail;
     return Padding(
       padding: EdgeInsets.only(left: 20, right: 20, top: 20, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
       child: Column(
@@ -102,15 +109,21 @@ class _AlertSheetState extends ConsumerState<_AlertSheet> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: fieldDecoration('TARGET PRICE', prefix: '₹ '),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: fieldDecoration('EMAIL ME AT', hint: 'you@example.com'),
-          ),
+          if (byEmail) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: fieldDecoration('EMAIL ME AT', hint: 'you@example.com'),
+            ),
+          ],
           const SizedBox(height: 8),
-          const Text('Checked every 5 minutes while NSE is open. The alert switches off after it fires.',
-              style: TextStyle(color: kGray2, fontSize: 10)),
+          Text(
+              byEmail
+                  ? 'Checked every 5 minutes while NSE is open. The alert switches off after it fires.'
+                  : 'You get a phone notification. Checked when you open the app and every 5 minutes while '
+                      'it is open. The alert switches off after it fires.',
+              style: const TextStyle(color: kGray2, fontSize: 10)),
           const SizedBox(height: 18),
           ElevatedButton(onPressed: _saving ? null : _save, child: const Text('SET ALERT')),
         ],
@@ -145,7 +158,7 @@ class AlertsScreen extends ConsumerWidget {
                 child: EmptyState(
                   icon: Icons.notifications_none,
                   title: 'No active alerts.',
-                  body: 'Get an email when a stock crosses your price.',
+                  body: 'Get notified when a stock crosses your price.',
                 ),
               )
             : ListView.builder(
@@ -187,7 +200,8 @@ class AlertsScreen extends ConsumerWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 3),
-                                Text(a.notifyEmail, style: const TextStyle(color: kGray2, fontSize: 10)),
+                                Text(a.notifyEmail.isEmpty ? 'Phone notification' : a.notifyEmail,
+                                    style: const TextStyle(color: kGray2, fontSize: 10)),
                               ],
                             ),
                           ),

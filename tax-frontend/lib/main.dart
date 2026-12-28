@@ -9,6 +9,7 @@ import 'screens/portfolio_screen.dart';
 import 'screens/stock_detail_screen.dart';
 import 'screens/tax_screen.dart';
 import 'screens/settings_screen.dart';
+import 'services/alert_watcher.dart';
 import 'utils/theme.dart';
 
 void main() {
@@ -48,6 +49,7 @@ class WallStreetApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: alphaEdgeTheme,
       routerConfig: _router,
+      builder: (context, child) => AlertWatcher(child: child ?? const SizedBox.shrink()),
     );
   }
 }

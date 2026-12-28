@@ -57,18 +57,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _label('BACKEND URL'),
+            _label('SERVER (OPTIONAL)'),
+            const SizedBox(height: 4),
+            const Text(
+              'Leave empty: the app runs on this phone. Prices come straight from Yahoo Finance and your '
+              'portfolio, trades and alerts are saved on the device. Enter a WallStreet server address only '
+              'if you run one, to share data across devices and get alert emails.',
+              style: TextStyle(color: kGray2, fontSize: 11),
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _urlController,
-              decoration: const InputDecoration(
-                  hintText: 'http://localhost:8080'),
+              decoration: const InputDecoration(hintText: 'Empty = on this phone'),
             ),
             const SizedBox(height: 24),
 
             _label('ALERT EMAIL'),
             const SizedBox(height: 4),
-            const Text('Price alerts are emailed here.', style: TextStyle(color: kGray2, fontSize: 11)),
+            const Text('Only used with a server. On the phone, alerts arrive as notifications.',
+                style: TextStyle(color: kGray2, fontSize: 11)),
             const SizedBox(height: 8),
             TextField(
               controller: _emailController,

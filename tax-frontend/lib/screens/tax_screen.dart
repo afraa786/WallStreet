@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/tax_models.dart';
 import '../data/providers/providers.dart';
-import '../services/api_client.dart';
-import '../services/open_url.dart';
 import '../utils/formatters.dart';
 import '../utils/theme.dart';
 import '../widgets/loading_shimmer.dart';
@@ -39,8 +37,13 @@ class TaxScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Download PDF report',
               icon: const Icon(Icons.picture_as_pdf_outlined, color: kGray1, size: 20),
-              onPressed: () => openUrl(
-                  ref.read(repoProvider).taxReportUrl(ref.read(apiBaseUrlProvider), fy)),
+              onPressed: () async {
+                try {
+                  await ref.read(repoProvider).openTaxReport(fy);
+                } catch (e) {
+                  if (context.mounted) showMessage(context, e);
+                }
+              },
             ),
           ],
           bottom: const TabBar(

@@ -4,11 +4,18 @@ import '../../services/api_client.dart';
 import '../models/portfolio_models.dart';
 import '../models/stock_models.dart';
 import '../models/tax_models.dart';
+import '../local/local_repository.dart';
 import '../repositories/wallstreet_repository.dart';
 
-final repoProvider = Provider<WallStreetRepository>(
-  (ref) => WallStreetRepository(ref.watch(apiClientProvider)),
-);
+/// On the phone unless a server address is set in Settings.
+final repoProvider = Provider<WallStreetRepository>((ref) {
+  final host = ref.watch(apiBaseUrlProvider).trim();
+  if (host.isEmpty) return ref.watch(localRepoProvider);
+  return RemoteRepository(ref.watch(apiClientProvider), host);
+});
+
+/// One instance for the app's life, so its one-minute price cache is shared by every screen.
+final localRepoProvider = Provider<LocalRepository>((ref) => LocalRepository());
 
 // ── Market ────────────────────────────────────────────────────────────────────
 
