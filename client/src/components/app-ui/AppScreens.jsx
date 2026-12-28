@@ -1,52 +1,74 @@
-// WallStreet app screens for the phone mockups, in the Flutter app's style
-// (tax-frontend/lib/utils/theme.dart: black, #141414 cards, Space Mono, teal/red P&L).
-// Content is the Indian stock market (NSE/BSE). All figures are sample data.
-// Each screen has its own main visual so the four phones read differently:
-// Markets = candlesticks, Stock = line chart + RSI gauge, Tax = gains bars, Portfolio = allocation donut.
+// WallStreet app screens for the phone mockups. Each one mirrors a screen of the Flutter app in
+// tax-frontend/lib/screens (Markets, Stock, Tax, Portfolio) with the same labels, layout and colours
+// (tax-frontend/lib/utils/theme.dart). All figures are sample data.
 
 import {
-  IconPlus as Plus, IconSearch as Search, IconChartCandle as CandlestickChart, IconReceiptTax as ReceiptText,
-  IconWallet as Wallet, IconPlayerPlay as PlayCircle, IconChevronLeft as ChevronLeft, IconBell as Bell,
-  IconDownload as Download,
+  IconPlus, IconArrowsLeftRight, IconBell, IconSettings, IconArrowLeft, IconStarFilled,
+  IconChevronDown, IconFileTypePdf, IconFolderPlus, IconTrash, IconChartBar, IconPlayerPlay,
+  IconChartCandle, IconReceiptTax, IconWallet,
 } from "@tabler/icons-react";
 
-export const inr = (v, d = 0) =>
-  "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
-export const pct = (c) => `${c >= 0 ? "+" : ""}${c.toFixed(2)}%`;
+// Indian digit grouping, like the app's formatInr: ₹1,25,000.00
+const inr = (v, d = 2) =>
+  "₹" + Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const signedInr = (v, d = 2) => `${v >= 0 ? "+" : "-"}${inr(v, d)}`;
+const num = (v, d = 2) => v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (c) => `${c >= 0 ? "+" : ""}${c.toFixed(2)}%`;
 const tone = (v) => (v >= 0 ? "up" : "down");
 
 /* ── Sample data ─────────────────────────────────────────────── */
 const indices = [
-  { n: "NIFTY 50", v: "24,318.45", c: 0.62 },
-  { n: "SENSEX", v: "79,982.10", c: 0.55 },
-  { n: "BANK NIFTY", v: "52,140.30", c: -0.21 },
+  ["NIFTY 50", 25296.65, 0.42],
+  ["SENSEX", 82300.37, 0.38],
+  ["BANK NIFTY", 63140.15, -0.26],
+  ["NIFTY IT", 31625.75, 0.91],
+];
+const movers = [
+  ["DRREDDY", 1352.4, 1.72],
+  ["ADANIPORTS", 1825.2, 1.55],
+  ["MAXHEALTH", 1111.4, 1.48],
+  ["SUNPHARMA", 1712.8, 1.21],
 ];
 const watchlist = [
-  { n: "Reliance Industries", s: "RELIANCE", p: 2948.6, c: 1.12 },
-  { n: "Tata Consultancy", s: "TCS", p: 4112.35, c: -0.48 },
-  { n: "HDFC Bank", s: "HDFCBANK", p: 1682.9, c: 0.86 },
-  { n: "Infosys", s: "INFY", p: 1876.25, c: 1.94 },
-  { n: "ICICI Bank", s: "ICICIBANK", p: 1248.1, c: -0.32 },
+  { s: "INFY", n: "Infosys Limited", p: 1876.25, c: 1.17, sig: "BUY" },
+  { s: "RELIANCE", n: "Reliance Industries Limited", p: 2948.6, c: 0.64, sig: "HOLD" },
+  { s: "HDFCBANK", n: "HDFC Bank Limited", p: 1682.9, c: -0.32, sig: "HOLD" },
+  { s: "TCS", n: "Tata Consultancy Services Limited", p: 4112.35, c: -0.48, sig: "SELL" },
+  { s: "ICICIBANK", n: "ICICI Bank Limited", p: 1248.1, c: 0.86, sig: "BUY" },
 ];
-const movers = {
-  gainers: [["TATAMOTORS", 3.8], ["ADANIENT", 2.9], ["INFY", 1.9]],
-  losers: [["WIPRO", -2.4], ["ITC", -1.3], ["SBIN", -0.9]],
-};
-const trades = [
-  { t: "SELL", s: "HDFCBANK", q: 25, p: 1640, d: "03 Dec 2025", held: "5 mo", kind: "STCL", gain: -2000 },
-  { t: "SELL", s: "INFY", q: 30, p: 1870, d: "15 Nov 2025", held: "32 mo", kind: "LTCG", gain: 11100 },
-  { t: "SELL", s: "TCS", q: 10, p: 4350, d: "20 Aug 2025", held: "7 mo", kind: "STCG", gain: 4500 },
-  { t: "SELL", s: "RELIANCE", q: 20, p: 2950, d: "12 Jun 2025", held: "14 mo", kind: "LTCG", gain: 11000 },
-];
-const holdings = [
-  { s: "HDFCBANK", value: 50487, pct: 29.4, color: "#26A69A" },
-  { s: "RELIANCE", value: 44229, pct: 25.8, color: "#5B8DEF" },
-  { s: "INFY", value: 37525, pct: 21.9, color: "#F5B442" },
-  { s: "TCS", value: 20562, pct: 12.0, color: "#B57BFF" },
-  { s: "ICICIBANK", value: 18722, pct: 10.9, color: "#EF5350" },
-];
+const priceOf = Object.fromEntries(watchlist.map((w) => [w.s, w.p]));
 
-/* ── Visuals ─────────────────────────────────────────────────── */
+// Sells of FY 2025-26, matched to their buys first in, first out.
+const lots = [
+  { s: "HDFCBANK", q: 25, buy: "1 Jul 2025", sell: "3 Dec 2025", days: 155, lt: false, gain: -2000, rate: 20 },
+  { s: "INFY", q: 30, buy: "15 Jul 2022", sell: "15 Nov 2025", days: 1219, lt: true, gain: 11100, rate: 12.5 },
+  { s: "TCS", q: 10, buy: "20 Jan 2025", sell: "20 Aug 2025", days: 212, lt: false, gain: 4500, rate: 20 },
+  { s: "RELIANCE", q: 20, buy: "10 Apr 2024", sell: "12 Jun 2025", days: 428, lt: true, gain: 11000, rate: 12.5 },
+];
+const tax = (() => {
+  const stGain = lots.filter((l) => !l.lt && l.gain > 0).reduce((a, l) => a + l.gain, 0);
+  const stLoss = -lots.filter((l) => !l.lt && l.gain < 0).reduce((a, l) => a + l.gain, 0);
+  const ltGain = lots.filter((l) => l.lt && l.gain > 0).reduce((a, l) => a + l.gain, 0);
+  const netSt = stGain - stLoss, netLt = ltGain;
+  const exempt = Math.min(netLt, 125000), taxableLt = netLt - exempt;
+  const stTax = netSt * 0.2, ltTax = taxableLt * 0.125, cess = (stTax + ltTax) * 0.04;
+  return { stGain, stLoss, ltGain, netSt, netLt, exempt, taxableLt, stTax, ltTax, cess, total: stTax + ltTax + cess };
+})();
+
+const holdings = [
+  { s: "HDFCBANK", q: 30, buy: 1520, lt: true },
+  { s: "RELIANCE", q: 15, buy: 2610, lt: true },
+  { s: "INFY", q: 20, buy: 1640, lt: false },
+  { s: "TCS", q: 5, buy: 3950, lt: false },
+  { s: "ICICIBANK", q: 15, buy: 1000, lt: true },
+].map((h) => {
+  const value = h.q * priceOf[h.s], invested = h.q * h.buy;
+  return { ...h, value, invested, pnl: value - invested, pnlPct: ((value - invested) / invested) * 100 };
+});
+const totalValue = holdings.reduce((a, h) => a + h.value, 0);
+const totalInvested = holdings.reduce((a, h) => a + h.invested, 0);
+
+/* ── Charts ──────────────────────────────────────────────────── */
 function series(n, seed, start, drift) {
   let s = seed, price = start;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -58,21 +80,22 @@ function series(n, seed, start, drift) {
   });
 }
 
-function Candles({ height = 140, count = 30, seed = 7 }) {
+// Same drawing as the app's CandlestickChart: grid lines, wick, body, teal up and red down.
+function Candles({ height = 150, count = 40, seed = 7 }) {
   const data = series(count, seed, 78, 0.5);
   const max = Math.max(...data.map((d) => d.high)), min = Math.min(...data.map((d) => d.low));
   const H = 150, W = 300, step = W / data.length;
   const y = (v) => ((max - v) / (max - min)) * (H - 8) + 4;
   return (
     <svg className="au-chart" style={{ height }} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      {[0.25, 0.5, 0.75].map((g) => <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="#222" />)}
+      {[0.2, 0.4, 0.6, 0.8].map((g) => <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="#1A1A1A" />)}
       {data.map((d, i) => {
         const col = d.close >= d.open ? "#26A69A" : "#EF5350";
         const x = i * step + step / 2;
         return (
           <g key={i}>
             <line x1={x} x2={x} y1={y(d.high)} y2={y(d.low)} stroke={col} />
-            <rect x={x - step * 0.32} width={step * 0.64} y={y(Math.max(d.open, d.close))}
+            <rect x={x - step * 0.28} width={step * 0.55} y={y(Math.max(d.open, d.close))}
               height={Math.max(1, Math.abs(y(d.open) - y(d.close)))} fill={col} />
           </g>
         );
@@ -81,80 +104,51 @@ function Candles({ height = 140, count = 30, seed = 7 }) {
   );
 }
 
-function AreaLine({ height = 130, color = "#5B8DEF", seed = 19, id }) {
-  const pts = series(40, seed, 50, 0.7).map((d) => d.close);
-  const max = Math.max(...pts), min = Math.min(...pts), W = 300, H = 120;
-  const d = pts.map((v, i) => `${i ? "L" : "M"}${((i / (pts.length - 1)) * W).toFixed(1)},${(((max - v) / (max - min)) * (H - 12) + 6).toFixed(1)}`).join(" ");
+// The portfolio's 30-day value line, filled underneath like the app's LineChart.
+function ValueLine({ seed = 23, color = "#26A69A" }) {
+  const pts = series(30, seed, 50, 0.6).map((d) => d.close);
+  const max = Math.max(...pts), min = Math.min(...pts), W = 300, H = 100;
+  const d = pts.map((v, i) => `${i ? "L" : "M"}${((i / (pts.length - 1)) * W).toFixed(1)},${(((max - v) / (max - min)) * (H - 16) + 8).toFixed(1)}`).join(" ");
   return (
-    <svg className="au-chart" style={{ height }} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity=".45" /><stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${d} L${W},${H} L0,${H} Z`} fill={`url(#${id})`} />
-      <path d={d} fill="none" stroke={color} strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
+    <svg className="au-line" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={`${d} L${W},${H} L0,${H} Z`} fill={color} fillOpacity=".12" />
+      <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function Gauge({ value, label, color }) {
-  const r = 26, c = 2 * Math.PI * r, arc = c * 0.75;
-  return (
-    <div className="au-gauge">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r={r} fill="none" stroke="#222" strokeWidth="6" strokeDasharray={`${arc} ${c}`} transform="rotate(135 32 32)" strokeLinecap="round" />
-        <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="6" strokeDasharray={`${(arc * value) / 100} ${c}`} transform="rotate(135 32 32)" strokeLinecap="round" />
-      </svg>
-      <b>{value}</b><small>{label}</small>
-    </div>
-  );
-}
+/* ── Building blocks, named after the app's widgets ─────────── */
+const SectionLabel = ({ children, trailing }) => (
+  <div className="au-label"><span>{children}</span>{trailing}</div>
+);
+const Chips = ({ items, on, className = "" }) => (
+  <span className={`au-chips ${className}`}>{items.map((i) => <i key={i} className={i === on ? "on" : ""}>{i}</i>)}</span>
+);
+const Change = ({ v }) => <span className={`au-change ${tone(v)}`}>{pct(v)}</span>;
+const TickerBox = ({ s }) => <span className="au-ticker">{s.slice(0, 4)}</span>;
+const Badge = ({ signal, strength }) => (
+  <span className={`au-badge ${signal === "BUY" ? "up" : signal === "SELL" ? "down" : "gray1"}`}>
+    {strength ? `${signal} · ${strength}` : signal}
+  </span>
+);
+const Metric = ({ k, v, cls = "", end }) => (
+  <span className={`au-metric ${end ? "end" : ""}`}><small>{k}</small><b className={cls}>{v}</b></span>
+);
+const Line = ({ k, v, cls = "", bold }) => (
+  <div className={`au-line-item ${bold ? "bold" : ""}`}><span>{k}</span><b className={cls}>{v}</b></div>
+);
 
-function Donut() {
-  const r = 34, c = 2 * Math.PI * r;
-  const lens = holdings.map((h) => (c * h.pct) / 100);
-  const starts = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
-  return (
-    <svg className="au-donut" viewBox="0 0 100 100" aria-hidden="true">
-      {holdings.map((h, i) => (
-        <circle key={h.s} cx="50" cy="50" r={r} fill="none" stroke={h.color} strokeWidth="14"
-          strokeDasharray={`${lens[i] - 1.2} ${c}`} strokeDashoffset={-starts[i]} transform="rotate(-90 50 50)" />
-      ))}
-      <text x="50" y="47" textAnchor="middle" fill="#AAAAAA" fontSize="7" fontFamily="inherit">TOTAL</text>
-      <text x="50" y="59" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="700" fontFamily="inherit">₹1.72L</text>
-    </svg>
-  );
-}
-
-/* ── Building blocks ─────────────────────────────────────────── */
-const Label = ({ children }) => <p className="au-label">{children}</p>;
-
-function StockTile({ c }) {
-  return (
-    <div className="au-card au-coin">
-      <span className="au-avatar">{c.s[0]}</span>
-      <span className="au-grow"><b>{c.s}</b><small>{c.n} · NSE</small></span>
-      <span className="au-right"><b>{inr(c.p, 2)}</b></span>
-      <span className={`au-chip ${tone(c.c)}`}>{pct(c.c)}</span>
-    </div>
-  );
-}
-
-function AppBar({ title, back, icon = "plus" }) {
+function AppBar({ title, back, actions }) {
   return (
     <div className="au-appbar">
-      <span className="au-title">{back && <ChevronLeft size={16} />}{title}</span>
-      <span className="au-actions">
-        {icon === "plus" && <><Search size={15} color="#AAAAAA" /><Plus size={17} /></>}
-        {icon === "download" && <Download size={15} />}
-      </span>
+      <span className="au-title">{back && <IconArrowLeft size={16} />}{title}</span>
+      <span className="au-actions">{actions}</span>
     </div>
   );
 }
 
 function Nav({ active }) {
-  const tabs = [[CandlestickChart, "Markets"], [ReceiptText, "Tax"], [Wallet, "Portfolio"], [PlayCircle, "Learn"]];
+  const tabs = [[IconChartCandle, "Markets"], [IconReceiptTax, "Tax"], [IconWallet, "Portfolio"], [IconPlayerPlay, "Learn"]];
   return (
     <nav className="au-nav" aria-hidden="true">
       {tabs.map(([Icon, label]) => <span key={label} className={label === active ? "on" : ""}><Icon size={18} />{label}</span>)}
@@ -162,167 +156,190 @@ function Nav({ active }) {
   );
 }
 
-/* ── Screens ─────────────────────────────────────────────────── */
+/* ── Markets (dashboard_screen.dart) ─────────────────────────── */
 export const marketsScreen = {
-  header: <AppBar title="WALLSTREET" />,
+  header: (
+    <AppBar title="WALLSTREET" actions={<>
+      <IconPlus size={17} />
+      <IconArrowsLeftRight size={15} color="#AAAAAA" />
+      <IconBell size={15} color="#AAAAAA" />
+      <IconSettings size={15} color="#AAAAAA" />
+    </>} />
+  ),
   footer: <Nav active="Markets" />,
   body: (
     <div className="au-body">
-      <div className="au-indices">
-        {indices.map((i) => (
-          <div key={i.n} className="au-card au-index"><small>{i.n}</small><b>{i.v}</b><span className={tone(i.c)}>{pct(i.c)}</span></div>
+      <div className="au-indexstrip">
+        {indices.map(([n, v, c]) => (
+          <span key={n}><small>{n}</small><span><b>{num(v)}</b><Change v={c} /></span></span>
         ))}
       </div>
       <div className="au-chart-head">
-        <b>NIFTY 50</b><small>1M</small>
-        <span className="au-chips"><i>1D</i><i>1W</i><i className="on">1M</i><i>1Y</i></span>
+        <b>INFY</b>
+        <Chips items={["1M", "3M", "6M", "1Y"]} on="3M" />
       </div>
+      <div className="au-stockchips"><Chips items={watchlist.map((w) => w.s)} on="INFY" className="left" /></div>
       <Candles />
-      <Label>TOP MOVERS TODAY</Label>
+      <SectionLabel trailing={<Chips items={["GAINERS", "LOSERS"]} on="GAINERS" />}>NIFTY 50 MOVERS</SectionLabel>
       <div className="au-movers">
-        {[["GAINERS", movers.gainers, "up"], ["LOSERS", movers.losers, "down"]].map(([title, rows, cls]) => (
-          <div key={title} className="au-card au-mover">
-            <small className={cls}>{title}</small>
-            {rows.map(([s, c]) => <div key={s} className="au-row"><span>{s}</span><b className={cls}>{pct(c)}</b></div>)}
+        {movers.map(([s, p, c]) => (
+          <div key={s} className="au-card au-mover"><b>{s}</b><small>{inr(p)}</small><Change v={c} /></div>
+        ))}
+      </div>
+      <SectionLabel>WATCHLIST</SectionLabel>
+      <div className="au-list">
+        {watchlist.map((w) => (
+          <div key={w.s} className="au-card au-tile">
+            <TickerBox s={w.s} />
+            <span className="au-grow">
+              <b>{w.n}</b>
+              <span className="au-sub">{w.s} · NSE <Badge signal={w.sig} /></span>
+            </span>
+            <span className="au-right"><b>{inr(w.p)}</b><Change v={w.c} /></span>
           </div>
         ))}
       </div>
-      <Label>WATCHLIST</Label>
-      <div className="au-list">{watchlist.map((c) => <StockTile key={c.s} c={c} />)}</div>
       <div className="au-spacer" />
     </div>
   ),
 };
 
+/* ── Stock (stock_detail_screen.dart) ────────────────────────── */
+const stats = [
+  ["PREV CLOSE", inr(1854.55)], ["DAY HIGH", inr(1884.0)], ["DAY LOW", inr(1849.1)], ["VOLUME", "52.6L"],
+  ["52W HIGH", inr(2006.45)], ["52W LOW", inr(1358.35)], ["1 WEEK", pct(2.84), "up"], ["1 MONTH", pct(6.12), "up"],
+];
 export const stockScreen = {
-  header: <AppBar title="INFY" back icon="none" />,
-  footer: <Nav active="Markets" />,
+  header: <AppBar title="INFY" back actions={<IconStarFilled size={16} />} />,
   body: (
     <div className="au-body">
       <div className="au-price">
-        <small>Infosys Ltd · NSE</small>
-        <b>₹1,876.25</b>
-        <span className="au-chip up">+₹35.70 (1.94%)</span>
+        <small className="gray1">Infosys Limited</small>
+        <small>NSE · INFY.NS</small>
+        <span className="au-price-row"><b>{inr(1876.25)}</b><span className="up">+₹21.70&nbsp;&nbsp;+1.17%</span></span>
       </div>
-      <AreaLine id="au-stock" />
-      <div className="au-chips au-range"><i>1D</i><i>1W</i><i>1M</i><i className="on">6M</i><i>1Y</i><i>5Y</i></div>
-      <div className="au-pad">
-        <div className="au-card au-verdict">
-          <span className="au-badge up">BUY</span>
-          <span className="au-grow"><b>Moderate</b><small>Price above 20 and 50-day averages</small></span>
+      <div className="au-pad"><Chips items={["1M", "3M", "6M", "1Y", "5Y"]} on="6M" className="left" /></div>
+      <Candles seed={19} count={60} />
+      <div className="au-card au-panel au-stats">
+        {stats.map(([k, v, cls]) => <Metric key={k} k={k} v={v} cls={cls} />)}
+      </div>
+      <div className="au-card au-panel au-signal">
+        <div className="au-panel-head"><span>TECHNICAL SIGNAL</span><Badge signal="BUY" strength="MODERATE" /></div>
+        <p>Rising price action over the past week (+2.8%). RSI at 61 is strong but not overbought. MACD is above the signal line, a bullish crossover. Low volatility environment. Overall signal: BUY (moderate).</p>
+        <div className="au-metrics3">
+          <Metric k="RSI 14" v="61.2" /><Metric k="MACD" v="12.48" /><Metric k="SIGNAL" v="8.05" />
+          <Metric k="SMA 7" v="1,861.30" /><Metric k="SMA 30" v="1,812.75" /><Metric k="BOLL UP" v="1,912.40" />
         </div>
+        <small className="au-k">RISK</small>
+        <div className="au-risk"><span><i style={{ width: "30%" }} /></span><b>3/10</b></div>
+        <small className="au-note">Signals come from price history only. They are not investment advice.</small>
       </div>
-      <Label>INDICATORS</Label>
-      <div className="au-gauges">
-        <Gauge value={61} label="RSI" color="#5B8DEF" />
-        <Gauge value={68} label="MOMENTUM" color="#26A69A" />
-        <Gauge value={38} label="RISK" color="#F5B442" />
-      </div>
-      <p className="au-explain">MACD has crossed above its signal line and RSI at 61 is strong but not overbought. Volatility is low for this stock.</p>
-      <Label>KEY STATS</Label>
-      <div className="au-grid">
-        {[["52W HIGH", "₹2,006.45"], ["52W LOW", "₹1,358.35"], ["SMA 20", "₹1,842.10"], ["SMA 50", "₹1,790.60"], ["P/E", "28.4"], ["MKT CAP", "₹7.8L Cr"]].map(([k, v]) => (
-          <div key={k} className="au-card au-stat"><small>{k}</small><b>{v}</b></div>
-        ))}
+      <div className="au-buttons">
+        <span><IconBell size={12} />ALERT</span>
+        <span><IconChartBar size={12} />HOLDING</span>
+        <span><IconPlayerPlay size={12} />LEARN</span>
       </div>
       <div className="au-spacer" />
     </div>
   ),
 };
 
+/* ── Tax (tax_screen.dart, Summary tab) ──────────────────────── */
 export const taxScreen = {
-  header: <AppBar title="CAPITAL GAINS" icon="download" />,
+  header: (
+    <AppBar title="TAX" actions={<>
+      <span className="au-fy">FY 2025-26 <IconChevronDown size={11} /></span>
+      <IconFileTypePdf size={15} color="#AAAAAA" />
+    </>} />
+  ),
   footer: <Nav active="Tax" />,
   body: (
     <div className="au-body">
-      <div className="au-fy"><span className="on">FY 2025-26</span><span>FY 2024-25</span></div>
-      <div className="au-pad">
-        <div className="au-card au-taxhero">
-          <small>TAX PAYABLE</small>
-          <b>₹520</b>
-          <span>incl. 4% cess</span>
+      <div className="au-tabs"><span className="on">SUMMARY</span><span>TRADES</span><span>WHAT IF</span></div>
+      <div className="au-card au-panel au-hero">
+        <small>TAX PAYABLE · FY 2025-26</small>
+        <b className="down">{inr(tax.total)}</b>
+        <span>{lots.length} sells worth {inr(199600, 0)}, including 4% cess</span>
+        <div className="au-metrics3">
+          <Metric k="SHORT-TERM TAX" v={inr(tax.stTax, 0)} /><Metric k="LONG-TERM TAX" v={inr(tax.ltTax, 0)} />
+          <Metric k="CESS" v={inr(tax.cess, 0)} end />
         </div>
       </div>
-      <Label>GAINS BY TYPE</Label>
-      <div className="au-bars">
-        {[["STCG", 4500, "#F5B442"], ["STCL", -2000, "#EF5350"], ["LTCG", 22100, "#26A69A"]].map(([k, v, col]) => (
-          <div key={k} className="au-bar">
-            <i style={{ height: `${(Math.abs(v) / 22100) * 100}%`, background: col }} />
-            <b>{v < 0 ? "−" : ""}{inr(Math.abs(v))}</b><small>{k}</small>
-          </div>
-        ))}
+      <div className="au-card au-panel au-exempt">
+        <div className="au-panel-head"><small>LONG-TERM EXEMPTION</small><b>{inr(tax.exempt, 0)} of ₹1,25,000</b></div>
+        <span className="au-bar"><i style={{ width: `${(tax.exempt / 125000) * 100}%` }} /></span>
+        <small className="gray1">{inr(125000 - tax.exempt, 0)} of long-term gains can still be booked tax-free this year.</small>
       </div>
-      <div className="au-pad">
-        <div className="au-card au-tax">
-          <div className="au-row"><span>Net STCG <small>after set-off</small></span><b>{inr(2500)}</b></div>
-          <div className="au-row"><span>Tax @ 20% <small>Sec 111A</small></span><b>{inr(500)}</b></div>
-          <div className="au-row"><span>LTCG</span><b>{inr(22100)}</b></div>
-          <div className="au-row"><span>Exempt up to ₹1.25L <small>Sec 112A</small></span><b className="up">−{inr(22100)}</b></div>
-          <div className="au-row"><span>Tax @ 12.5%</span><b>{inr(0)}</b></div>
-          <hr />
-          <div className="au-row au-due"><span>TOTAL + CESS</span><b>₹520</b></div>
-        </div>
+      <div className="au-card au-panel au-lines">
+        <Line k="Short-term gains (111A)" v={inr(tax.stGain)} cls="up" />
+        <Line k="Short-term losses" v={inr(tax.stLoss)} cls="down" />
+        <Line k="Long-term gains (112A)" v={inr(tax.ltGain)} cls="up" />
+        <Line k="Long-term losses" v={inr(0)} cls="down" />
+        <hr />
+        <Line k="Net short-term after set-off" v={inr(tax.netSt)} />
+        <Line k="Net long-term after set-off" v={inr(tax.netLt)} />
+        <Line k="Taxable long-term" v={inr(tax.taxableLt)} />
+        <hr />
+        <Line k="Total tax" v={inr(tax.total)} bold />
       </div>
-      <Label>SELLS · FIFO MATCHED</Label>
+      <SectionLabel>EACH SALE, MATCHED FIFO</SectionLabel>
       <div className="au-list">
-        {trades.map((t) => (
-          <div key={t.s} className="au-card au-trade">
-            <span className={`au-type ${t.kind.startsWith("LT") ? "lt" : t.gain < 0 ? "down" : "st"}`}>{t.kind}</span>
-            <span className="au-grow"><b>{t.s}</b><small>{t.q} × {inr(t.p)} · held {t.held}</small><small>{t.d}</small></span>
-            <span className="au-right"><b className={tone(t.gain)}>{t.gain >= 0 ? "+" : "−"}{inr(Math.abs(t.gain))}</b></span>
+        {lots.map((l) => (
+          <div key={l.s} className="au-card au-tile au-lot">
+            <span className="au-grow">
+              <span className="au-lot-head"><b>{l.s}</b><em className={l.lt ? "up" : "gray1"}>{l.lt ? "LTCG" : "STCG"}</em></span>
+              <small>{l.q} sh · {l.buy} → {l.sell} · {l.days}d</small>
+            </span>
+            <span className="au-right"><b className={tone(l.gain)}>{signedInr(l.gain)}</b><small>at {l.rate}%</small></span>
           </div>
         ))}
-      </div>
-      <Label>WHAT-IF · SELL 15 ICICIBANK</Label>
-      <div className="au-pad">
-        <div className="au-card au-tax au-whatif">
-          <div className="au-row"><span>Gain today <small>held 8 mo</small></span><b className="up">+{inr(2222)}</b></div>
-          <div className="au-row"><span>Tax now <small>STCG 20%</small></span><b className="down">{inr(462)}</b></div>
-          <div className="au-row"><span>Sell after 4 months <small>LTCG</small></span><b className="up">{inr(0)}</b></div>
-        </div>
       </div>
       <div className="au-spacer" />
     </div>
   ),
 };
 
+/* ── Portfolio (portfolio_screen.dart) ───────────────────────── */
 export const portfolioScreen = {
-  header: <AppBar title="PORTFOLIO" />,
+  header: (
+    <AppBar title="PORTFOLIO" actions={<>
+      <IconFolderPlus size={15} color="#AAAAAA" />
+      <IconTrash size={15} color="#AAAAAA" />
+    </>} />
+  ),
   footer: <Nav active="Portfolio" />,
   body: (
     <div className="au-body">
-      <div className="au-alloc">
-        <Donut />
-        <div className="au-legend">
-          {holdings.map((h) => (
-            <span key={h.s}><i style={{ background: h.color }} />{h.s}<b>{h.pct}%</b></span>
-          ))}
+      <div className="au-card au-panel au-hero">
+        <small>LONG TERM</small>
+        <b>{inr(totalValue)}</b>
+        <span className="up">{signedInr(totalValue - totalInvested)}&nbsp;&nbsp;{pct(((totalValue - totalInvested) / totalInvested) * 100)} overall</span>
+        <div className="au-metrics3">
+          <Metric k="INVESTED" v={inr(totalInvested, 0)} /><Metric k="TODAY" v="+₹1,280.40" cls="up" />
+          <Metric k="HOLDINGS" v={String(holdings.length)} end />
         </div>
       </div>
-      <div className="au-pad">
-        <div className="au-card au-split">
-          <span><small>INVESTED</small><b>{inr(152300)}</b></span>
-          <span><small>P&amp;L</small><b className="up">+{inr(19225)}</b></span>
-          <span><small>TODAY</small><b className="up">+0.75%</b></span>
-        </div>
+      <div className="au-card au-panel au-valuechart">
+        <small>LAST 30 DAYS</small>
+        <ValueLine />
       </div>
-      <Label>HOLDINGS</Label>
+      <SectionLabel>HOLDINGS</SectionLabel>
       <div className="au-list">
         {holdings.map((h) => (
-          <div key={h.s} className="au-card au-coin">
-            <span className="au-dot" style={{ background: h.color }} />
-            <span className="au-grow"><b>{h.s}</b><small>NSE</small></span>
-            <span className="au-right"><b>{inr(h.value)}</b><small>{h.pct}%</small></span>
-          </div>
-        ))}
-      </div>
-      <Label>PRICE ALERTS</Label>
-      <div className="au-list">
-        {[["RELIANCE", "ABOVE ₹3,000", true], ["INFY", "BELOW ₹1,800", true], ["TCS", "ABOVE ₹4,500", false]].map(([s, cond, on]) => (
-          <div key={s} className="au-card au-coin">
-            <span className="au-avatar"><Bell size={12} /></span>
-            <span className="au-grow"><b>{s}</b><small>{cond}</small></span>
-            <span className={`au-chip ${on ? "up" : "off"}`}>{on ? "ACTIVE" : "OFF"}</span>
+          <div key={h.s} className="au-card au-holding">
+            <div className="au-tile-row">
+              <TickerBox s={h.s} />
+              <span className="au-grow"><b>{h.s}</b><small>{h.q} × {inr(h.buy)}</small></span>
+              <span className="au-right">
+                <b>{inr(h.value)}</b>
+                <small className={tone(h.pnl)}>{signedInr(h.pnl)} ({pct(h.pnlPct)})</small>
+              </span>
+            </div>
+            <div className="au-alloc">
+              <span className="au-bar gray"><i style={{ width: `${(h.value / totalValue) * 100}%` }} /></span>
+              <small>{((h.value / totalValue) * 100).toFixed(1)}%</small>
+              <em className={h.lt ? "up" : "gray1"}>{h.lt ? "LONG-TERM" : "SHORT-TERM"}</em>
+            </div>
           </div>
         ))}
       </div>
