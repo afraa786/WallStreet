@@ -6,7 +6,7 @@ Flutter app for the Indian stock market. It runs on its own: prices come straigh
 - **Stock**: price, day and 52-week range, volume, the technical signal with its reasoning, and buttons to set an alert, add a holding or find videos.
 - **Tax**: capital gains for a financial year with set-off and the ₹1.25 lakh exemption, your trade log, a what-if for a sale you are planning, and a PDF report.
 - **Portfolio**: value, profit and loss, today's change, a 30-day chart, and which holdings are long-term.
-- **Alerts**: a phone notification when a stock crosses your price, checked when the app opens and every 5 minutes while it is open.
+- **Alerts**: a phone notification when a stock crosses your price, even when the app is closed. Android checks about every 15 minutes while the phone is online (WorkManager, so it survives restarts); the app also checks when opened and every 5 minutes while open.
 - **Learn**: picked videos on investing and tax from Indian finance channels; add a YouTube Data API key in Settings to search any topic.
 
 ## Run

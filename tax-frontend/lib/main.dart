@@ -13,7 +13,9 @@ import 'services/alert_watcher.dart';
 import 'utils/theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const ProviderScope(child: WallStreetApp()));
+  scheduleBackgroundAlertChecks();
 }
 
 final _router = GoRouter(

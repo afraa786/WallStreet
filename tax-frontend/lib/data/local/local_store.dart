@@ -17,6 +17,8 @@ class LocalStore {
 
   Future<List<Map<String, dynamic>>> _read(String key) async {
     final prefs = await SharedPreferences.getInstance();
+    // The background alert check runs in another isolate and may have changed the file.
+    await prefs.reload();
     final raw = prefs.getString(key);
     if (raw == null || raw.isEmpty) return [];
     try {

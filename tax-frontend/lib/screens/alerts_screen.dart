@@ -121,8 +121,8 @@ class _AlertSheetState extends ConsumerState<_AlertSheet> {
           Text(
               byEmail
                   ? 'Checked every 5 minutes while NSE is open. The alert switches off after it fires.'
-                  : 'You get a phone notification. Checked when you open the app and every 5 minutes while '
-                      'it is open. The alert switches off after it fires.',
+                  : 'You get a phone notification, even when the app is closed. Checked about every 15 minutes '
+                      'while your phone is online. The alert switches off after it fires.',
               style: const TextStyle(color: kGray2, fontSize: 10)),
           const SizedBox(height: 18),
           ElevatedButton(onPressed: _saving ? null : _save, child: const Text('SET ALERT')),
