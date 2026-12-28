@@ -80,7 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _label('YOUTUBE API KEY'),
             const SizedBox(height: 4),
             const Text(
-              'Required for the Learn screen. Get a free key at console.cloud.google.com → YouTube Data API v3.',
+              'Optional. Without a key, Learn shows picked videos. With one, it searches YouTube live. Get a free key at console.cloud.google.com (YouTube Data API v3).',
               style: TextStyle(color: kGray2, fontSize: 11),
             ),
             const SizedBox(height: 8),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers/youtube_providers.dart';
 import '../data/models/youtube_video_model.dart';
-import '../services/youtube_key_provider.dart';
 import '../services/open_url.dart';
 import '../utils/theme.dart';
 import '../widgets/loading_shimmer.dart';
@@ -13,7 +12,7 @@ class LearnScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final apiKey = ref.watch(youtubeApiKeyProvider);
+    final fromLibrary = ref.watch(learnUsesLibraryProvider);
     final stockCtx = ref.watch(learnStockContextProvider);
 
     return Scaffold(
@@ -22,13 +21,13 @@ class LearnScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('LEARN'),
-            if (stockCtx != null)
+            if (stockCtx != null && !fromLibrary)
               Text('Videos about $stockCtx',
                   style: const TextStyle(fontSize: 12, color: Colors.white54)),
           ],
         ),
         actions: [
-          if (stockCtx != null)
+          if (stockCtx != null && !fromLibrary)
             IconButton(
               icon: const Icon(Icons.close, size: 18),
               tooltip: 'Clear stock filter',
@@ -37,48 +36,7 @@ class LearnScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: apiKey.isEmpty
-          ? _NoKeyBanner()
-          : const _VideoContent(),
-    );
-  }
-}
-
-// ── No API key state ──────────────────────────────────────────────────────────
-
-class _NoKeyBanner extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.play_circle_outline,
-                size: 64, color: Colors.white24),
-            const SizedBox(height: 20),
-            const Text('Add YouTube API Key to load videos',
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white)),
-            const SizedBox(height: 10),
-            const Text(
-                'Go to Settings → paste your YouTube Data API v3 key.\n'
-                'Get a free key at console.cloud.google.com\n'
-                '(free tier: 100 searches/day)',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white54, fontSize: 13)),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => openUrl('https://console.cloud.google.com/apis/library/youtube.googleapis.com'),
-              icon: const Icon(Icons.open_in_new, size: 16),
-              label: const Text('Open Google Cloud Console'),
-            ),
-          ],
-        ),
-      ),
+      body: const _VideoContent(),
     );
   }
 }
@@ -92,6 +50,7 @@ class _VideoContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedTopic = ref.watch(selectedLearnTopicProvider);
     final videos = ref.watch(youtubeVideosProvider);
+    final fromLibrary = ref.watch(learnUsesLibraryProvider);
 
     return Column(
       children: [
@@ -133,6 +92,15 @@ class _VideoContent extends ConsumerWidget {
             }).toList(),
           ),
         ),
+
+        if (fromLibrary)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Text(
+              'Picked videos from Indian finance channels. Add a YouTube API key in Settings to search any topic.',
+              style: TextStyle(color: kGray2, fontSize: 11),
+            ),
+          ),
 
         // Video grid
         Expanded(
