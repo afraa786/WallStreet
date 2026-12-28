@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: wallstreet-api
+    runtime: docker
+    plan: free
+    rootDir: alpharedge-api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api-docs
+    envVars:
+      - key: MONGODB_USERNAME
+        sync: false
+      - key: MONGODB_PASSWORD
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
