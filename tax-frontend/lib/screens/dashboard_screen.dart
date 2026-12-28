@@ -308,7 +308,12 @@ class _WatchlistTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Text('${stock.symbol} · ${stock.exchange}', style: const TextStyle(fontSize: 10, color: kGray2)),
+                      Flexible(
+                        child: Text('${stock.symbol} · ${stock.exchange}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: kGray2)),
+                      ),
                       if (stock.signal != null) ...[
                         const SizedBox(width: 8),
                         SignalBadge(signal: stock.signal!.signal),

@@ -134,7 +134,8 @@ class _VideoContent extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 0.78,
+                  // Fixed height: 110 thumbnail + two title lines + channel, so it fits on 320 dp phones too.
+                  mainAxisExtent: 200,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                 ),
