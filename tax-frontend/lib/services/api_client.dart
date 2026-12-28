@@ -2,23 +2,26 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Backend used until the user sets one in Settings. Pass --dart-define=API_URL=https://... when building.
+const kDefaultApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8080');
+
 final apiBaseUrlProvider = StateNotifierProvider<ApiBaseUrlNotifier, String>(
   (ref) => ApiBaseUrlNotifier(),
 );
 
 class ApiBaseUrlNotifier extends StateNotifier<String> {
-  ApiBaseUrlNotifier() : super('http://localhost:8080') {
+  ApiBaseUrlNotifier() : super(kDefaultApiUrl) {
     _load();
   }
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    state = prefs.getString('apiBaseUrl') ?? 'http://localhost:8080';
+    state = prefs.getString('apiBaseUrl') ?? kDefaultApiUrl;
   }
 
   Future<void> updateBaseUrl(String value) async {
     final normalized = value.trim();
-    state = normalized.isEmpty ? 'http://localhost:8080' : normalized;
+    state = normalized.isEmpty ? kDefaultApiUrl : normalized;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('apiBaseUrl', state);
   }

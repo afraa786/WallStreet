@@ -4,7 +4,15 @@
   header { gap: 48px; }
   /* Narrow phones: the larger logo plus button needs a smaller gap to fit. */
   @media (max-width: 400px) { header { gap: 16px; padding-left: 20px; padding-right: 20px; } }
+  .nav-actions a, .hero-actions .pill { white-space: nowrap; }
+  .hero-actions .pill.dark { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .hero-actions .pill.light { justify-content: center; }
+  /* Narrow phones: keep both hero buttons on one line each, clear of the screen edges. */
+  @media (max-width: 400px) {
+    .hero-copy { padding-left: 16px; padding-right: 16px; }
+    .hero-actions { flex-direction: column; align-items: stretch; gap: 10px; height: auto; width: 100%; max-width: 280px; margin-left: auto; margin-right: auto; }
+    .hero-actions .pill, .hero-actions .pill.light { flex: none; height: 48px; width: 100%; justify-content: center; }
+  }
   .hero-actions .pill.light svg { flex: none; transition: transform .15s; }
   .hero-actions .pill.light:hover svg { transform: translateX(3px); }
 
@@ -35,6 +43,9 @@
     .wallstreet-brand { margin-right: 0; }
     .footer-info .legal { text-align: left; }
   }
+}
+@scope (.explore-family-download-call-root) {
+  .apk-note { margin-top: 12px; font-size: 14px; opacity: .7; }
 }
 @scope (.wallet-capabilities-root) {
   #features { scroll-margin-top: 24px; }

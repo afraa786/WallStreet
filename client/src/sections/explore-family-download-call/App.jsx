@@ -2,6 +2,7 @@
 import {useEffect,useRef} from 'react';
 import illustration from './illustration';
 import motion from './motion.json';
+import { APK_URL } from '@/lib/site';
 function Garden(){
  const ref=useRef(null);
  useEffect(()=>{
@@ -12,4 +13,4 @@ function Garden(){
  },[]);
  return <div ref={ref} className="garden" aria-hidden="true" dangerouslySetInnerHTML={{__html:illustration}}/>;
 }
-export default function App(){return <section className="family-callout" id="get-started" aria-labelledby="explore-title"><div className="inner"><Garden/><div className="content"><div className="copy"><h1 id="explore-title">Explore WallStreet</h1><p>WallStreet is a simple app for Indian stock market investors: track your stocks, read clear signals and know your capital gains tax before you file.</p></div><a className="download" href="#markets"><span>Take the tour <svg width="18" height="15" viewBox="0 0 18 15" fill="none"><path fillRule="evenodd" clipRule="evenodd" d="M9.94417 0.373474L17.2534 7.49997L9.94417 14.6265L8.7225 13.3735L13.8492 8.37497H0L0 6.62497L13.8492 6.62497L8.7225 1.62647L9.94417 0.373474Z" fill="currentColor"/></svg></span></a></div></div></section>}
+export default function App(){return <section className="family-callout" id="get-started" aria-labelledby="explore-title"><div className="inner"><Garden/><div className="content"><div className="copy"><h1 id="explore-title">Explore WallStreet</h1><p>WallStreet is a simple app for Indian stock market investors: track your stocks, read clear signals and know your capital gains tax before you file.</p><p className="apk-note">Free Android app. Open the downloaded file on your phone and allow installs from your browser if Android asks.</p></div><a className="download" href={APK_URL} download><span>Download for Android <svg width="18" height="15" viewBox="0 0 18 15" fill="none"><path fillRule="evenodd" clipRule="evenodd" d="M9.94417 0.373474L17.2534 7.49997L9.94417 14.6265L8.7225 13.3735L13.8492 8.37497H0L0 6.62497L13.8492 6.62497L8.7225 1.62647L9.94417 0.373474Z" fill="currentColor"/></svg></span></a></div></div></section>}

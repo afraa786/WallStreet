@@ -2,7 +2,8 @@
 // Captured hero design kept as is (layout, illustration, motion); text, logo and links are WallStreet's.
 import {useEffect,useRef} from 'react';
 import art from './source-art.json';
-import { IconArrowRight } from '@tabler/icons-react';
+import { IconArrowRight, IconBrandAndroid } from '@tabler/icons-react';
+import { APK_URL } from '@/lib/site';
 import './source-colors.css';
 import Logo from '@/components/Logo';
 
@@ -20,7 +21,7 @@ export default function App(){
           {links.map(([label,href])=><a key={href} href={href}>{label}</a>)}
         </div>
         <div className="nav-actions">
-          <a className="small dark" href="#get-started">Get Started</a>
+          <a className="small dark" href={APK_URL} download>Download</a>
         </div>
       </nav>
     </header>
@@ -30,7 +31,7 @@ export default function App(){
         <h1><span>Invest</span> <span>smarter</span><br/><span>on</span> <span>WallStreet.</span></h1>
         <p>Track NSE and BSE stocks, read clear signals and see your capital gains tax.<br/>The Indian stock market has never been so simple.</p>
         <div className="hero-actions">
-          <a className="pill dark" href="#get-started">Get Started</a>
+          <a className="pill dark" href={APK_URL} download><IconBrandAndroid size={20} stroke={2} aria-hidden="true"/> Download APK</a>
           <a className="pill light" href="#markets">See the app <IconArrowRight size={20} stroke={2} aria-hidden="true"/></a>
         </div>
       </div>
