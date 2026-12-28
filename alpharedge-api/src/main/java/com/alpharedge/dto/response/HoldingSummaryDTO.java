@@ -15,11 +15,11 @@ import java.time.LocalDateTime;
 @Builder
 public class HoldingSummaryDTO {
     private String holdingId;
-    private String coinId;
-    private String coinName;
+    private String stockId;
+    private String stockName;
     private String symbol;
     private BigDecimal quantity;
-    private BigDecimal buyPriceUsd;
+    private BigDecimal buyPrice;
     private LocalDate buyDate;
     private String notes;
     private LocalDateTime createdAt;

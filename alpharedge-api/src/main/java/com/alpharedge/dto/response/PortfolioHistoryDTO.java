@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Daily closing value of a portfolio, for charts. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,7 +25,6 @@ public class PortfolioHistoryDTO {
     @Builder
     public static class DailyValueDTO {
         private LocalDate date;
-        private BigDecimal totalValueInr;
-        private BigDecimal totalValueUsd;
+        private BigDecimal totalValue;
     }
 }

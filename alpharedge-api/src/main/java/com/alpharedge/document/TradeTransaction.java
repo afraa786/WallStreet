@@ -11,11 +11,12 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** A delivery buy or sell of listed shares, used for capital gains tax. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Document(collection = "trade_transactions")
+@Document(collection = "stock_trades")
 public class TradeTransaction {
 
     @Id
@@ -24,67 +25,34 @@ public class TradeTransaction {
     @Indexed
     private String userId;
 
-    private EntityType entityType;
-
-    private String businessName;
-
-    private String coinSymbol;
+    /** Ticker without exchange suffix, e.g. RELIANCE. The same company bought on NSE and sold on BSE is one holding. */
+    private String symbol;
 
     private TradeType type;
-
     private BigDecimal quantity;
-
+    /** INR per share */
     private BigDecimal pricePerUnit;
-
     private BigDecimal totalAmount;
-
-    private BigDecimal tdsPaid;
-
     private LocalDateTime timestamp;
-
     private String financialYear;
-
-    private String exchangeName;
-
+    private String broker;
     private String notes;
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    public enum EntityType {
-        INDIVIDUAL,
-        BUSINESS
-    }
-
-    public enum TradeType {
-        BUY,
-        SELL,
-        TRANSFER_IN,
-        TRANSFER_OUT,
-        PAYMENT_RECEIVED,
-        PAYMENT_SENT
-    }
-
-    public enum Exchange {
-        WazirX,
-        CoinDCX,
-        Zebpay,
-        Manual
-    }
+    public enum TradeType { BUY, SELL }
 
     /**
-     * Indian financial year: April–March.
-     * April 2025 → "2025-26", January 2026 → "2025-26"
+     * Indian financial year: April to March.
+     * April 2025 -> "2025-26", January 2026 -> "2025-26"
      */
     public static String computeFinancialYear(LocalDateTime timestamp) {
         int year = timestamp.getYear();
         int month = timestamp.getMonthValue();
         if (month >= 4) {
-            int shortNext = (year + 1) % 100;
-            return String.format("%d-%02d", year, shortNext);
-        } else {
-            int shortCurrent = year % 100;
-            return String.format("%d-%02d", year - 1, shortCurrent);
+            return String.format("%d-%02d", year, (year + 1) % 100);
         }
+        return String.format("%d-%02d", year - 1, year % 100);
     }
 }

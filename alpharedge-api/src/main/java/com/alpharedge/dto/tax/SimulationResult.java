@@ -7,36 +7,39 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "Result of a what-if tax simulation for a hypothetical sell")
+@Schema(description = "Tax effect of a sale if it were made today, and if it waited until every share sold is long-term")
 public class SimulationResult {
 
-    @Schema(description = "Total sale proceeds in INR (qty × price)")
-    private BigDecimal saleValueInr;
+    private String symbol;
+    private BigDecimal quantity;
+    private BigDecimal sellPrice;
+    private BigDecimal saleValue;
+    @Schema(description = "Gain on this sale after FIFO cost")
+    private BigDecimal gain;
+    private BigDecimal shortTermPart;
+    private BigDecimal longTermPart;
 
-    @Schema(description = "Profit from this sale after FIFO cost basis (INR)")
-    private BigDecimal projectedProfitInr;
-
-    @Schema(description = "Tax owed on this sale at 30% flat rate (INR)")
-    private BigDecimal projectedTaxInr;
-
-    @Schema(description = "TDS deducted at source at 1% of sale value (INR)")
-    private BigDecimal projectedTdsInr;
-
-    @Schema(description = "Amount you actually receive after tax and TDS (INR)")
-    private BigDecimal netReceivedInr;
-
-    @Schema(description = "Effective tax rate as percentage of sale value")
+    @Schema(description = "Extra tax this sale adds to the year's bill, including cess")
+    private BigDecimal taxIfSoldToday;
+    private BigDecimal netAfterTax;
     private BigDecimal effectiveTaxRatePct;
 
-    @Schema(description = "Step-by-step calculation trail")
-    private List<String> calculationSteps;
+    @Schema(description = "First date on which every share sold would be long-term. Null when they already are.")
+    private LocalDate longTermFrom;
+    private Long daysUntilLongTerm;
+    @Schema(description = "Extra tax if the same sale is made on longTermFrom at the same price")
+    private BigDecimal taxIfSoldLongTerm;
+    private BigDecimal taxSavedByWaiting;
 
-    @Schema(description = "Plain English recommendation")
+    private List<TaxSummary.MatchedLot> matchedLots;
+    private List<String> warnings;
+    private List<String> calculationSteps;
     private String recommendation;
 }

@@ -2,165 +2,101 @@ package com.alpharedge.service;
 
 import com.alpharedge.document.PriceAlert;
 import com.alpharedge.document.PriceSnapshot;
-import com.alpharedge.document.TrackedCoin;
+import com.alpharedge.document.TrackedStock;
 import com.alpharedge.dto.request.CreateAlertRequest;
 import com.alpharedge.dto.response.AlertDTO;
 import com.alpharedge.exception.AlertNotFoundException;
-import com.alpharedge.exception.CoinNotFoundException;
-import com.alpharedge.exception.UnauthorizedException;
-import com.alpharedge.mapper.AlertMapper;
+import com.alpharedge.mapper.StockMapper;
 import com.alpharedge.repository.PriceAlertRepository;
 import com.alpharedge.repository.PriceSnapshotRepository;
-import com.alpharedge.repository.TrackedCoinRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.stream.Collectors;
 
+/** Price alerts: an email when a stock goes above or below a target. */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class AlertService {
 
-    private final PriceAlertRepository priceAlertRepository;
-    private final TrackedCoinRepository trackedCoinRepository;
-    private final PriceSnapshotRepository priceSnapshotRepository;
-    private final AlertMapper alertMapper;
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a");
+
+    private final PriceAlertRepository alertRepo;
+    private final PriceSnapshotRepository snapshotRepo;
+    private final StockService stockService;
+    private final StockMapper mapper;
     private final JavaMailSender mailSender;
 
-    @Autowired
-    public AlertService(PriceAlertRepository priceAlertRepository,
-                       TrackedCoinRepository trackedCoinRepository,
-                       PriceSnapshotRepository priceSnapshotRepository,
-                       AlertMapper alertMapper,
-                       JavaMailSender mailSender) {
-        this.priceAlertRepository = priceAlertRepository;
-        this.trackedCoinRepository = trackedCoinRepository;
-        this.priceSnapshotRepository = priceSnapshotRepository;
-        this.alertMapper = alertMapper;
-        this.mailSender = mailSender;
-    }
-
     public AlertDTO createAlert(String userId, CreateAlertRequest request) {
-        try {
-            log.info("Creating alert for user: {} coin: {}", userId, request.getCoinId());
-            TrackedCoin trackedCoin = trackedCoinRepository.findByCoinId(request.getCoinId())
-                    .orElseThrow(() -> new CoinNotFoundException("Coin not found: " + request.getCoinId()));
-
-            PriceAlert alert = PriceAlert.builder()
-                    .userId(userId)
-                    .coinId(request.getCoinId())
-                    .coinName(trackedCoin.getName())
-                    .symbol(trackedCoin.getSymbol())
-                    .alertType(request.getAlertType())
-                    .targetPriceUsd(request.getTargetPriceUsd())
-                    .notifyEmail(request.getNotifyEmail())
-                    .isTriggered(false)
-                    .isActive(true)
-                    .build();
-
-            alert = priceAlertRepository.save(alert);
-            return alertMapper.toDTO(alert);
-        } catch (Exception ex) {
-            log.error("Error creating alert", ex);
-            throw ex;
-        }
+        TrackedStock stock = stockService.requireTracked(request.getStockId());
+        PriceAlert alert = PriceAlert.builder()
+                .userId(userId)
+                .stockId(stock.getStockId())
+                .stockName(stock.getName())
+                .symbol(stock.getSymbol())
+                .alertType(request.getAlertType())
+                .targetPrice(request.getTargetPrice())
+                .notifyEmail(request.getNotifyEmail().trim())
+                .build();
+        return mapper.toDTO(alertRepo.save(alert));
     }
 
     public List<AlertDTO> getUserAlerts(String userId) {
-        try {
-            log.debug("Fetching alerts for user: {}", userId);
-            List<PriceAlert> alerts = priceAlertRepository.findByUserIdAndIsActiveTrue(userId);
-            return alerts.stream()
-                    .map(alertMapper::toDTO)
-                    .collect(Collectors.toList());
-        } catch (Exception ex) {
-            log.error("Error fetching user alerts", ex);
-            return new ArrayList<>();
-        }
+        return alertRepo.findByUserIdAndIsActiveTrue(userId).stream().map(mapper::toDTO).toList();
     }
 
     public void deactivateAlert(String alertId, String userId) {
-        try {
-            log.info("Deactivating alert: {} for user: {}", alertId, userId);
-            PriceAlert alert = priceAlertRepository.findByIdAndUserId(alertId, userId)
-                    .orElseThrow(() -> new UnauthorizedException("Alert not found or access denied"));
-
-            alert.setIsActive(false);
-            priceAlertRepository.save(alert);
-        } catch (Exception ex) {
-            log.error("Error deactivating alert", ex);
-            throw ex;
-        }
+        PriceAlert alert = alertRepo.findByIdAndUserId(alertId, userId)
+                .orElseThrow(() -> new AlertNotFoundException("Alert not found: " + alertId));
+        alert.setIsActive(false);
+        alertRepo.save(alert);
     }
 
+    /** Checks every open alert against the latest snapshot. Runs after each price refresh. */
     public void checkAndTriggerAlerts() {
-        try {
-            log.debug("Checking and triggering alerts");
-            List<PriceAlert> activeUntriggeredAlerts = priceAlertRepository.findByIsActiveTrueAndIsTriggeredFalse();
-
-            for (PriceAlert alert : activeUntriggeredAlerts) {
-                try {
-                    PriceSnapshot snapshot = priceSnapshotRepository
-                            .findTopByCoinIdOrderByFetchedAtDesc(alert.getCoinId())
-                            .orElse(null);
-
-                    if (snapshot != null) {
-                        boolean shouldTrigger = false;
-
-                        if (alert.getAlertType() == PriceAlert.AlertType.PRICE_ABOVE) {
-                            shouldTrigger = snapshot.getPriceUsd().compareTo(alert.getTargetPriceUsd()) >= 0;
-                        } else if (alert.getAlertType() == PriceAlert.AlertType.PRICE_BELOW) {
-                            shouldTrigger = snapshot.getPriceUsd().compareTo(alert.getTargetPriceUsd()) <= 0;
-                        }
-
-                        if (shouldTrigger) {
-                            alert.setIsTriggered(true);
-                            alert.setIsActive(false);
-                            alert.setTriggeredAt(LocalDateTime.now());
-                            priceAlertRepository.save(alert);
-
-                            sendAlertEmail(alert, snapshot.getPriceUsd());
-                            log.info("Alert triggered: {} for coin: {}", alert.getId(), alert.getCoinId());
-                        }
-                    }
-                } catch (Exception ex) {
-                    log.error("Error processing alert: {}", alert.getId(), ex);
-                }
+        List<PriceAlert> open = alertRepo.findByIsActiveTrueAndIsTriggeredFalse();
+        for (PriceAlert alert : open) {
+            try {
+                PriceSnapshot snap = snapshotRepo.findTopByStockIdOrderByFetchedAtDesc(alert.getStockId()).orElse(null);
+                if (snap == null || snap.getPrice() == null) continue;
+                boolean hit = alert.getAlertType() == PriceAlert.AlertType.PRICE_ABOVE
+                        ? snap.getPrice().compareTo(alert.getTargetPrice()) >= 0
+                        : snap.getPrice().compareTo(alert.getTargetPrice()) <= 0;
+                if (!hit) continue;
+                alert.setIsTriggered(true);
+                alert.setIsActive(false);
+                alert.setTriggeredAt(LocalDateTime.now());
+                alertRepo.save(alert);
+                sendEmail(alert, snap.getPrice());
+                log.info("Alert {} triggered for {}", alert.getId(), alert.getStockId());
+            } catch (Exception ex) {
+                log.error("Error checking alert {}", alert.getId(), ex);
             }
-            log.info("Checked {} alerts", activeUntriggeredAlerts.size());
-        } catch (Exception ex) {
-            log.error("Error in checkAndTriggerAlerts", ex);
         }
     }
 
-    private void sendAlertEmail(PriceAlert alert, BigDecimal currentPrice) {
+    private void sendEmail(PriceAlert alert, BigDecimal price) {
         try {
-            log.debug("Sending alert email to: {}", alert.getNotifyEmail());
+            String direction = alert.getAlertType() == PriceAlert.AlertType.PRICE_ABOVE ? "rose above" : "fell below";
             SimpleMailMessage message = new SimpleMailMessage();
             message.setTo(alert.getNotifyEmail());
-            message.setSubject("AlphaEdge Alert — " + alert.getCoinName() + " (" + alert.getSymbol() + ")");
-            message.setText(buildAlertEmailBody(alert, currentPrice));
-
+            message.setSubject("WallStreet alert: " + alert.getSymbol() + " " + direction + " ₹" + alert.getTargetPrice().toPlainString());
+            message.setText(alert.getStockName() + " (" + alert.getSymbol() + ") " + direction + " your target.\n\n"
+                    + "Target: ₹" + alert.getTargetPrice().toPlainString() + "\n"
+                    + "Price now: ₹" + price.toPlainString() + "\n"
+                    + "At: " + WHEN.format(alert.getTriggeredAt()) + " IST\n\n"
+                    + "This alert is now switched off. Create a new one in the app if you want another.\n\n"
+                    + "WallStreet. Not investment advice.");
             mailSender.send(message);
-            log.info("Alert email sent to: {}", alert.getNotifyEmail());
         } catch (Exception ex) {
-            log.error("Error sending alert email to: {}", alert.getNotifyEmail(), ex);
+            log.error("Could not send alert email for alert {}", alert.getId(), ex);
         }
-    }
-
-    private String buildAlertEmailBody(PriceAlert alert, BigDecimal currentPrice) {
-        return "Your " + alert.getAlertType() + " alert has been triggered.\n\n" +
-                "Coin: " + alert.getCoinName() + " (" + alert.getSymbol() + ")\n" +
-                "Target Price: $" + alert.getTargetPriceUsd() + "\n" +
-                "Current Price: $" + currentPrice + "\n" +
-                "Triggered at: " + alert.getTriggeredAt() + "\n\n" +
-                "— AlphaEdge";
     }
 }

@@ -5,17 +5,17 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TrackedCoinDTO {
-    private String id;
-    private String coinId;
+public class MoverDTO {
+    private String stockId;
     private String symbol;
     private String name;
-    private Boolean isActive;
-    private LocalDateTime createdAt;
+    private BigDecimal price;
+    private BigDecimal change;
+    private BigDecimal changePercent;
 }

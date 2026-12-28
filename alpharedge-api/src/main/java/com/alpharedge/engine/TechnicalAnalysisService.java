@@ -321,13 +321,13 @@ public class TechnicalAnalysisService {
             if (change7d != null) {
                 double c7 = change7d.doubleValue();
                 if (c7 > 5) {
-                    sb.append(String.format("Strong buying momentum over 7 days (+%.1f%%). ", c7));
+                    sb.append(String.format("Strong buying momentum over the past week (+%.1f%%). ", c7));
                 } else if (c7 > 0) {
-                    sb.append(String.format("Mild positive momentum over 7 days (+%.1f%%). ", c7));
+                    sb.append(String.format("Mild positive momentum over the past week (+%.1f%%). ", c7));
                 } else if (c7 < -5) {
-                    sb.append(String.format("Strong selling pressure over 7 days (%.1f%%). ", c7));
+                    sb.append(String.format("Strong selling pressure over the past week (%.1f%%). ", c7));
                 } else {
-                    sb.append(String.format("Flat price action over 7 days (%.1f%%). ", c7));
+                    sb.append(String.format("Flat price action over the past week (%.1f%%). ", c7));
                 }
             }
 
@@ -403,7 +403,7 @@ public class TechnicalAnalysisService {
         }
     }
 
-    public CoinSignalResult computeAll(List<BigDecimal> prices, BigDecimal change24h,
+    public StockSignalResult computeAll(List<BigDecimal> prices, BigDecimal change24h,
                                       BigDecimal change7d, BigDecimal change30d,
                                       BigDecimal currentPrice) {
         try {
@@ -432,7 +432,7 @@ public class TechnicalAnalysisService {
             int riskScore = computeRiskScore(volatility, currentPrice,
                     bollinger.getUpper(), bollinger.getMiddle());
 
-            return CoinSignalResult.builder()
+            return StockSignalResult.builder()
                     .rsi(rsi)
                     .macd(macd.getMacdLine())
                     .macdSignal(macd.getSignalLine())
@@ -451,7 +451,7 @@ public class TechnicalAnalysisService {
                     .build();
         } catch (Exception ex) {
             log.error("Error computing all technical indicators", ex);
-            return CoinSignalResult.builder()
+            return StockSignalResult.builder()
                     .rsi(BigDecimal.ZERO)
                     .macd(BigDecimal.ZERO)
                     .macdSignal(BigDecimal.ZERO)
@@ -506,7 +506,7 @@ public class TechnicalAnalysisService {
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class CoinSignalResult {
+    public static class StockSignalResult {
         private BigDecimal rsi;
         private BigDecimal macd;
         private BigDecimal macdSignal;

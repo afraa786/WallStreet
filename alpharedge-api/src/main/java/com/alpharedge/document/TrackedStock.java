@@ -10,20 +10,28 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
+/** A stock on the watchlist. Prices and signals are refreshed for every active one. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Document(collection = "tracked_coins")
-public class TrackedCoin {
+@Document(collection = "tracked_stocks")
+public class TrackedStock {
+
     @Id
     private String id;
 
+    /** Yahoo symbol, e.g. RELIANCE.NS or 500325.BO */
     @Indexed(unique = true)
-    private String coinId;
+    private String stockId;
 
+    /** Ticker without the exchange suffix, e.g. RELIANCE */
     private String symbol;
+
     private String name;
+
+    /** NSE or BSE */
+    private String exchange;
 
     @Builder.Default
     private Boolean isActive = true;

@@ -2,6 +2,7 @@ package com.alpharedge.dto.tax;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -13,20 +14,20 @@ import java.math.BigDecimal;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Hypothetical sell trade for what-if tax simulation")
+@Schema(description = "A sale to test before placing it. Nothing is saved.")
 public class SimulateTradeRequest {
 
-    @NotBlank(message = "Coin symbol is required")
-    @Schema(description = "Coin symbol e.g. BTC, ETH", example = "ETH")
-    private String coinSymbol;
+    @NotBlank(message = "Stock symbol is required")
+    @Schema(example = "ICICIBANK")
+    private String symbol;
 
     @NotNull(message = "Quantity is required")
-    @DecimalMin(value = "0.00000001", message = "Quantity must be greater than 0")
-    @Schema(description = "Number of coins to hypothetically sell", example = "2.0")
+    @DecimalMin(value = "1", message = "Quantity must be at least 1 share")
+    @Digits(integer = 12, fraction = 0, message = "Quantity must be a whole number of shares")
     private BigDecimal quantity;
 
-    @NotNull(message = "Current price is required")
-    @DecimalMin(value = "0.01", message = "Price must be greater than 0")
-    @Schema(description = "Current sell price in INR per coin", example = "200000.00")
-    private BigDecimal currentPriceInr;
+    @NotNull(message = "Sell price is required")
+    @DecimalMin(value = "0.01", message = "Sell price must be greater than 0")
+    @Schema(description = "INR per share", example = "1248.10")
+    private BigDecimal sellPrice;
 }

@@ -6,8 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
+/** Value, profit and loss of a portfolio at the latest prices. All amounts INR. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,27 +17,17 @@ import java.util.List;
 public class PortfolioSummaryDTO {
     private String portfolioId;
     private String portfolioName;
-
-    // USD totals
-    private BigDecimal totalValueUsd;
-    private BigDecimal totalCostBasisUsd;
-    private BigDecimal totalPnlUsd;
+    private BigDecimal totalValue;
+    private BigDecimal totalInvested;
+    private BigDecimal totalPnl;
     private BigDecimal totalPnlPercent;
-
-    // INR totals (for Flutter display)
-    private BigDecimal totalValueInr;
-    private BigDecimal totalCostBasisInr;
-    private BigDecimal totalPnlInr;
-
-    // 24h change
-    private BigDecimal dayChangeInr;
+    /** Change since the previous close */
+    private BigDecimal dayChange;
     private BigDecimal dayChangePercent;
-
     private String bestPerformer;
     private BigDecimal bestPerformerGain;
     private String worstPerformer;
     private BigDecimal worstPerformerLoss;
-
     private List<HoldingPerformanceDTO> holdings;
 
     @Data
@@ -44,25 +36,22 @@ public class PortfolioSummaryDTO {
     @Builder
     public static class HoldingPerformanceDTO {
         private String holdingId;
-        private String coinId;
+        private String stockId;
         private String symbol;
+        private String stockName;
         private BigDecimal quantity;
-
-        // USD
-        private BigDecimal currentPriceUsd;
-        private BigDecimal currentValueUsd;
-        private BigDecimal costBasisUsd;
-        private BigDecimal pnlUsd;
+        private BigDecimal buyPrice;
+        private LocalDate buyDate;
+        private BigDecimal currentPrice;
+        private BigDecimal currentValue;
+        private BigDecimal invested;
+        private BigDecimal pnl;
         private BigDecimal pnlPercent;
-
-        // INR
-        private BigDecimal currentPriceInr;
-        private BigDecimal currentValueInr;
-        private BigDecimal costBasisInr;
-        private BigDecimal pnlInr;
-
-        // 24h change
-        private BigDecimal dayChangeInr;
+        private BigDecimal dayChange;
         private BigDecimal dayChangePercent;
+        /** Share of the portfolio's current value, percent */
+        private BigDecimal allocationPercent;
+        /** True once held for more than 12 months, so a sale would be long-term */
+        private Boolean longTerm;
     }
 }

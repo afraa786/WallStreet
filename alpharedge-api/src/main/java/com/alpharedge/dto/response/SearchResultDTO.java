@@ -5,16 +5,13 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TrendingDTO {
-    private String coinId;
-    private String name;
+public class SearchResultDTO {
+    private String stockId;
     private String symbol;
-    private String thumb;
-    private Integer marketCapRank;
+    private String name;
+    private String exchange;
 }

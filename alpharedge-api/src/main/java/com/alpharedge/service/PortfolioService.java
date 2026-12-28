@@ -1,321 +1,205 @@
 package com.alpharedge.service;
 
-import com.alpharedge.client.ExchangeRateClient;
 import com.alpharedge.document.Holding;
 import com.alpharedge.document.Portfolio;
 import com.alpharedge.document.PriceSnapshot;
-import com.alpharedge.document.TrackedCoin;
+import com.alpharedge.document.TrackedStock;
 import com.alpharedge.dto.request.AddHoldingRequest;
 import com.alpharedge.dto.request.CreatePortfolioRequest;
 import com.alpharedge.dto.response.PortfolioDTO;
 import com.alpharedge.dto.response.PortfolioHistoryDTO;
 import com.alpharedge.dto.response.PortfolioSummaryDTO;
-import com.alpharedge.exception.CoinNotFoundException;
-import com.alpharedge.exception.UnauthorizedException;
-import com.alpharedge.mapper.PortfolioMapper;
+import com.alpharedge.dto.response.PortfolioSummaryDTO.HoldingPerformanceDTO;
+import com.alpharedge.engine.EquityTaxRules;
+import com.alpharedge.exception.PortfolioNotFoundException;
+import com.alpharedge.mapper.StockMapper;
+import com.alpharedge.market.ChartData;
+import com.alpharedge.market.YahooFinanceClient;
 import com.alpharedge.repository.PortfolioRepository;
 import com.alpharedge.repository.PriceSnapshotRepository;
-import com.alpharedge.repository.TrackedCoinRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.time.ZoneId;
+import java.util.*;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class PortfolioService {
 
-    private final PortfolioRepository portfolioRepository;
-    private final TrackedCoinRepository trackedCoinRepository;
-    private final PriceSnapshotRepository priceSnapshotRepository;
-    private final ExchangeRateClient exchangeRateClient;
-    private final PortfolioMapper portfolioMapper;
+    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    @Autowired
-    public PortfolioService(PortfolioRepository portfolioRepository,
-                            TrackedCoinRepository trackedCoinRepository,
-                            PriceSnapshotRepository priceSnapshotRepository,
-                            ExchangeRateClient exchangeRateClient,
-                            PortfolioMapper portfolioMapper) {
-        this.portfolioRepository = portfolioRepository;
-        this.trackedCoinRepository = trackedCoinRepository;
-        this.priceSnapshotRepository = priceSnapshotRepository;
-        this.exchangeRateClient = exchangeRateClient;
-        this.portfolioMapper = portfolioMapper;
-    }
+    private final PortfolioRepository portfolioRepo;
+    private final PriceSnapshotRepository snapshotRepo;
+    private final StockService stockService;
+    private final YahooFinanceClient yahoo;
+    private final StockMapper mapper;
 
     public PortfolioDTO createPortfolio(String userId, CreatePortfolioRequest request) {
-        try {
-            log.info("Creating portfolio for user: {}", userId);
-            Portfolio portfolio = Portfolio.builder()
-                    .userId(userId)
-                    .name(request.getName())
-                    .holdings(new ArrayList<>())
-                    .build();
-
-            portfolio = portfolioRepository.save(portfolio);
-            return portfolioMapper.toDTO(portfolio);
-        } catch (Exception ex) {
-            log.error("Error creating portfolio", ex);
-            throw ex;
-        }
+        Portfolio p = Portfolio.builder().userId(userId).name(request.getName().trim()).holdings(new ArrayList<>()).build();
+        return mapper.toDTO(portfolioRepo.save(p));
     }
 
     public List<PortfolioDTO> getPortfolios(String userId) {
-        try {
-            log.debug("Fetching portfolios for user: {}", userId);
-            List<Portfolio> portfolios = portfolioRepository.findByUserId(userId);
-            return portfolios.stream()
-                    .map(portfolioMapper::toDTO)
-                    .collect(Collectors.toList());
-        } catch (Exception ex) {
-            log.error("Error fetching portfolios", ex);
-            return new ArrayList<>();
-        }
+        return portfolioRepo.findByUserId(userId).stream().map(mapper::toDTO).toList();
     }
 
+    public PortfolioDTO getPortfolio(String portfolioId, String userId) {
+        return mapper.toDTO(find(portfolioId, userId));
+    }
+
+    public void deletePortfolio(String portfolioId, String userId) {
+        portfolioRepo.delete(find(portfolioId, userId));
+    }
+
+    /** Adds shares. The stock is put on the watchlist if it is not there yet, so its price is kept up to date. */
     public PortfolioDTO addHolding(String portfolioId, String userId, AddHoldingRequest request) {
-        try {
-            log.info("Adding holding to portfolio: {} for user: {}", portfolioId, userId);
-            Portfolio portfolio = portfolioRepository.findByIdAndUserId(portfolioId, userId)
-                    .orElseThrow(() -> new UnauthorizedException("Portfolio not found or access denied"));
-
-            TrackedCoin trackedCoin = trackedCoinRepository.findByCoinId(request.getCoinId())
-                    .orElseThrow(() -> new CoinNotFoundException("Coin not found: " + request.getCoinId()));
-
-            Holding holding = Holding.builder()
-                    .coinId(request.getCoinId())
-                    .coinName(trackedCoin.getName())
-                    .symbol(trackedCoin.getSymbol())
-                    .quantity(request.getQuantity())
-                    .buyPriceUsd(request.getBuyPriceUsd())
-                    .buyDate(request.getBuyDate())
-                    .notes(request.getNotes())
-                    .build();
-
-            portfolio.getHoldings().add(holding);
-            portfolio = portfolioRepository.save(portfolio);
-
-            return portfolioMapper.toDTO(portfolio);
-        } catch (Exception ex) {
-            log.error("Error adding holding to portfolio", ex);
-            throw ex;
-        }
+        Portfolio portfolio = find(portfolioId, userId);
+        TrackedStock stock = stockService.requireTracked(request.getStockId());
+        portfolio.getHoldings().add(Holding.builder()
+                .stockId(stock.getStockId())
+                .stockName(stock.getName())
+                .symbol(stock.getSymbol())
+                .quantity(request.getQuantity())
+                .buyPrice(request.getBuyPrice())
+                .buyDate(request.getBuyDate())
+                .notes(request.getNotes())
+                .build());
+        return mapper.toDTO(portfolioRepo.save(portfolio));
     }
 
     public PortfolioDTO removeHolding(String portfolioId, String holdingId, String userId) {
-        try {
-            log.info("Removing holding from portfolio: {} for user: {}", portfolioId, userId);
-            Portfolio portfolio = portfolioRepository.findByIdAndUserId(portfolioId, userId)
-                    .orElseThrow(() -> new UnauthorizedException("Portfolio not found or access denied"));
-
-            portfolio.setHoldings(portfolio.getHoldings().stream()
-                    .filter(h -> !h.getHoldingId().equals(holdingId))
-                    .collect(Collectors.toList()));
-
-            portfolio = portfolioRepository.save(portfolio);
-            return portfolioMapper.toDTO(portfolio);
-        } catch (Exception ex) {
-            log.error("Error removing holding from portfolio", ex);
-            throw ex;
-        }
+        Portfolio portfolio = find(portfolioId, userId);
+        boolean removed = portfolio.getHoldings().removeIf(h -> h.getHoldingId().equals(holdingId));
+        if (!removed) throw new PortfolioNotFoundException("Holding not found: " + holdingId);
+        return mapper.toDTO(portfolioRepo.save(portfolio));
     }
 
-    public PortfolioSummaryDTO getPortfolioSummary(String portfolioId, String userId) {
-        try {
-            log.debug("Fetching portfolio summary: {} for user: {}", portfolioId, userId);
-            Portfolio portfolio = portfolioRepository.findByIdAndUserId(portfolioId, userId)
-                    .orElseThrow(() -> new UnauthorizedException("Portfolio not found or access denied"));
+    public PortfolioSummaryDTO getSummary(String portfolioId, String userId) {
+        Portfolio portfolio = find(portfolioId, userId);
+        LocalDate today = LocalDate.now(IST);
 
-            BigDecimal usdToInr = exchangeRateClient.fetchUsdToInrRate();
-            LocalDateTime ago24h = LocalDateTime.now().minusHours(24);
+        BigDecimal totalValue = BigDecimal.ZERO;
+        BigDecimal totalInvested = BigDecimal.ZERO;
+        BigDecimal totalPrevValue = BigDecimal.ZERO;
+        List<HoldingPerformanceDTO> rows = new ArrayList<>();
 
-            BigDecimal totalValueUsd = BigDecimal.ZERO;
-            BigDecimal totalCostBasisUsd = BigDecimal.ZERO;
-            BigDecimal totalValue24hAgoUsd = BigDecimal.ZERO;
+        for (Holding h : portfolio.getHoldings()) {
+            PriceSnapshot snap = snapshotRepo.findTopByStockIdOrderByFetchedAtDesc(h.getStockId()).orElse(null);
+            BigDecimal qty = h.getQuantity();
+            BigDecimal invested = qty.multiply(h.getBuyPrice());
+            BigDecimal price = snap != null ? snap.getPrice() : h.getBuyPrice();
+            BigDecimal prevClose = snap != null && snap.getPreviousClose() != null ? snap.getPreviousClose() : price;
+            BigDecimal value = qty.multiply(price);
+            BigDecimal pnl = value.subtract(invested);
+            BigDecimal dayChange = qty.multiply(price.subtract(prevClose));
 
-            String bestPerformer = null;
-            BigDecimal bestGain = BigDecimal.valueOf(Double.NEGATIVE_INFINITY);
-            String worstPerformer = null;
-            BigDecimal worstGain = BigDecimal.valueOf(Double.POSITIVE_INFINITY);
+            totalValue = totalValue.add(value);
+            totalInvested = totalInvested.add(invested);
+            totalPrevValue = totalPrevValue.add(qty.multiply(prevClose));
 
-            List<PortfolioSummaryDTO.HoldingPerformanceDTO> performances = new ArrayList<>();
+            rows.add(HoldingPerformanceDTO.builder()
+                    .holdingId(h.getHoldingId())
+                    .stockId(h.getStockId())
+                    .symbol(h.getSymbol())
+                    .stockName(h.getStockName())
+                    .quantity(qty)
+                    .buyPrice(h.getBuyPrice())
+                    .buyDate(h.getBuyDate())
+                    .currentPrice(price)
+                    .currentValue(round(value))
+                    .invested(round(invested))
+                    .pnl(round(pnl))
+                    .pnlPercent(percent(pnl, invested))
+                    .dayChange(round(dayChange))
+                    .dayChangePercent(percent(price.subtract(prevClose), prevClose))
+                    .longTerm(h.getBuyDate() != null && EquityTaxRules.isLongTerm(h.getBuyDate(), today))
+                    .build());
+        }
 
-            for (Holding holding : portfolio.getHoldings()) {
-                PriceSnapshot snapshot = priceSnapshotRepository
-                        .findTopByCoinIdOrderByFetchedAtDesc(holding.getCoinId())
-                        .orElse(null);
+        BigDecimal finalTotal = totalValue;
+        rows.forEach(r -> r.setAllocationPercent(percent(r.getCurrentValue(), finalTotal)));
+        rows.sort(Comparator.comparing(HoldingPerformanceDTO::getCurrentValue).reversed());
 
-                if (snapshot == null) continue;
+        Optional<HoldingPerformanceDTO> best = rows.stream().max(Comparator.comparing(HoldingPerformanceDTO::getPnlPercent));
+        Optional<HoldingPerformanceDTO> worst = rows.stream().min(Comparator.comparing(HoldingPerformanceDTO::getPnlPercent));
+        BigDecimal totalPnl = totalValue.subtract(totalInvested);
+        BigDecimal dayChange = totalValue.subtract(totalPrevValue);
 
-                BigDecimal currentPriceUsd = snapshot.getPriceUsd();
-                BigDecimal currentPriceInr = snapshot.getPriceInr() != null
-                        ? snapshot.getPriceInr()
-                        : currentPriceUsd.multiply(usdToInr);
+        return PortfolioSummaryDTO.builder()
+                .portfolioId(portfolio.getId())
+                .portfolioName(portfolio.getName())
+                .totalValue(round(totalValue))
+                .totalInvested(round(totalInvested))
+                .totalPnl(round(totalPnl))
+                .totalPnlPercent(percent(totalPnl, totalInvested))
+                .dayChange(round(dayChange))
+                .dayChangePercent(percent(dayChange, totalPrevValue))
+                .bestPerformer(best.map(HoldingPerformanceDTO::getSymbol).orElse(null))
+                .bestPerformerGain(best.map(HoldingPerformanceDTO::getPnlPercent).orElse(BigDecimal.ZERO))
+                .worstPerformer(worst.map(HoldingPerformanceDTO::getSymbol).orElse(null))
+                .worstPerformerLoss(worst.map(HoldingPerformanceDTO::getPnlPercent).orElse(BigDecimal.ZERO))
+                .holdings(rows)
+                .build();
+    }
 
-                BigDecimal qty = holding.getQuantity();
-                BigDecimal currentValueUsd = qty.multiply(currentPriceUsd);
-                BigDecimal currentValueInr = qty.multiply(currentPriceInr);
-                BigDecimal costBasisUsd = qty.multiply(holding.getBuyPriceUsd());
-                BigDecimal costBasisInr = costBasisUsd.multiply(usdToInr);
-                BigDecimal pnlUsd = currentValueUsd.subtract(costBasisUsd);
-                BigDecimal pnlInr = currentValueInr.subtract(costBasisInr);
-                BigDecimal pnlPercent = costBasisUsd.compareTo(BigDecimal.ZERO) != 0
-                        ? pnlUsd.multiply(BigDecimal.valueOf(100)).divide(costBasisUsd, 8, RoundingMode.HALF_UP)
-                        : BigDecimal.ZERO;
+    /** Value at each day's close, for the last {@code days} calendar days. Holdings count from their buy date. */
+    public PortfolioHistoryDTO getHistory(String portfolioId, String userId, int days) {
+        Portfolio portfolio = find(portfolioId, userId);
+        int span = Math.max(7, Math.min(days, 730));
+        String range = span <= 30 ? "1mo" : span <= 90 ? "3mo" : span <= 180 ? "6mo" : span <= 365 ? "1y" : "2y";
 
-                // 24h day change per holding
-                PriceSnapshot snap24h = priceSnapshotRepository
-                        .findTopByCoinIdAndFetchedAtBeforeOrderByFetchedAtDesc(holding.getCoinId(), ago24h)
-                        .orElse(null);
+        List<String> ids = portfolio.getHoldings().stream().map(Holding::getStockId).distinct().toList();
+        Map<String, ChartData> charts = ids.isEmpty() ? Map.of() : yahoo.fetchCharts(ids, range, "1d");
 
-                BigDecimal holdingDayChangeInr = BigDecimal.ZERO;
-                BigDecimal holdingDayChangePercent = BigDecimal.ZERO;
-                BigDecimal value24hAgoUsd = BigDecimal.ZERO;
+        // stockId -> (date -> close)
+        Map<String, NavigableMap<LocalDate, BigDecimal>> closes = new HashMap<>();
+        charts.forEach((id, chart) -> {
+            NavigableMap<LocalDate, BigDecimal> byDay = new TreeMap<>();
+            chart.candles().forEach(c -> byDay.put(
+                    Instant.ofEpochMilli(c.timestamp()).atZone(IST).toLocalDate(), BigDecimal.valueOf(c.close())));
+            closes.put(id, byDay);
+        });
 
-                if (snap24h != null) {
-                    BigDecimal price24hInr = snap24h.getPriceInr() != null
-                            ? snap24h.getPriceInr()
-                            : snap24h.getPriceUsd().multiply(usdToInr);
-                    BigDecimal value24hInr = qty.multiply(price24hInr);
-                    holdingDayChangeInr = currentValueInr.subtract(value24hInr);
-                    if (value24hInr.compareTo(BigDecimal.ZERO) != 0) {
-                        holdingDayChangePercent = holdingDayChangeInr
-                                .multiply(BigDecimal.valueOf(100))
-                                .divide(value24hInr, 8, RoundingMode.HALF_UP);
-                    }
-                    value24hAgoUsd = qty.multiply(snap24h.getPriceUsd());
-                }
-
-                totalValueUsd = totalValueUsd.add(currentValueUsd);
-                totalCostBasisUsd = totalCostBasisUsd.add(costBasisUsd);
-                totalValue24hAgoUsd = totalValue24hAgoUsd.add(value24hAgoUsd);
-
-                if (pnlPercent.compareTo(bestGain) > 0) {
-                    bestGain = pnlPercent;
-                    bestPerformer = holding.getSymbol();
-                }
-                if (pnlPercent.compareTo(worstGain) < 0) {
-                    worstGain = pnlPercent;
-                    worstPerformer = holding.getSymbol();
-                }
-
-                performances.add(PortfolioSummaryDTO.HoldingPerformanceDTO.builder()
-                        .holdingId(holding.getHoldingId())
-                        .coinId(holding.getCoinId())
-                        .symbol(holding.getSymbol())
-                        .quantity(qty)
-                        .currentPriceUsd(currentPriceUsd)
-                        .currentValueUsd(currentValueUsd)
-                        .costBasisUsd(costBasisUsd)
-                        .pnlUsd(pnlUsd)
-                        .pnlPercent(pnlPercent)
-                        .currentPriceInr(currentPriceInr)
-                        .currentValueInr(currentValueInr)
-                        .costBasisInr(costBasisInr)
-                        .pnlInr(pnlInr)
-                        .dayChangeInr(holdingDayChangeInr)
-                        .dayChangePercent(holdingDayChangePercent)
-                        .build());
+        LocalDate today = LocalDate.now(IST);
+        List<PortfolioHistoryDTO.DailyValueDTO> history = new ArrayList<>();
+        for (int i = span - 1; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            BigDecimal total = BigDecimal.ZERO;
+            for (Holding h : portfolio.getHoldings()) {
+                if (h.getBuyDate() != null && h.getBuyDate().isAfter(day)) continue;
+                NavigableMap<LocalDate, BigDecimal> byDay = closes.get(h.getStockId());
+                Map.Entry<LocalDate, BigDecimal> close = byDay == null ? null : byDay.floorEntry(day);
+                BigDecimal price = close != null ? close.getValue() : h.getBuyPrice();
+                total = total.add(h.getQuantity().multiply(price));
             }
-
-            BigDecimal totalValueInr = totalValueUsd.multiply(usdToInr);
-            BigDecimal totalCostBasisInr = totalCostBasisUsd.multiply(usdToInr);
-            BigDecimal totalPnlUsd = totalValueUsd.subtract(totalCostBasisUsd);
-            BigDecimal totalPnlInr = totalValueInr.subtract(totalCostBasisInr);
-            BigDecimal totalPnlPercent = totalCostBasisUsd.compareTo(BigDecimal.ZERO) != 0
-                    ? totalPnlUsd.multiply(BigDecimal.valueOf(100)).divide(totalCostBasisUsd, 8, RoundingMode.HALF_UP)
-                    : BigDecimal.ZERO;
-
-            BigDecimal totalValue24hAgoInr = totalValue24hAgoUsd.multiply(usdToInr);
-            BigDecimal dayChangeInr = totalValue24hAgoInr.compareTo(BigDecimal.ZERO) != 0
-                    ? totalValueInr.subtract(totalValue24hAgoInr)
-                    : BigDecimal.ZERO;
-            BigDecimal dayChangePercent = totalValue24hAgoInr.compareTo(BigDecimal.ZERO) != 0
-                    ? dayChangeInr.multiply(BigDecimal.valueOf(100)).divide(totalValue24hAgoInr, 8, RoundingMode.HALF_UP)
-                    : BigDecimal.ZERO;
-
-            return PortfolioSummaryDTO.builder()
-                    .portfolioId(portfolioId)
-                    .portfolioName(portfolio.getName())
-                    .totalValueUsd(totalValueUsd)
-                    .totalCostBasisUsd(totalCostBasisUsd)
-                    .totalPnlUsd(totalPnlUsd)
-                    .totalPnlPercent(totalPnlPercent)
-                    .totalValueInr(totalValueInr)
-                    .totalCostBasisInr(totalCostBasisInr)
-                    .totalPnlInr(totalPnlInr)
-                    .dayChangeInr(dayChangeInr)
-                    .dayChangePercent(dayChangePercent)
-                    .bestPerformer(bestPerformer)
-                    .bestPerformerGain(bestGain.compareTo(BigDecimal.valueOf(Double.NEGATIVE_INFINITY)) == 0 ? BigDecimal.ZERO : bestGain)
-                    .worstPerformer(worstPerformer)
-                    .worstPerformerLoss(worstGain.compareTo(BigDecimal.valueOf(Double.POSITIVE_INFINITY)) == 0 ? BigDecimal.ZERO : worstGain)
-                    .holdings(performances)
-                    .build();
-        } catch (Exception ex) {
-            log.error("Error fetching portfolio summary", ex);
-            throw ex;
+            history.add(new PortfolioHistoryDTO.DailyValueDTO(day, round(total)));
         }
+        return PortfolioHistoryDTO.builder()
+                .portfolioId(portfolio.getId())
+                .portfolioName(portfolio.getName())
+                .history(history)
+                .build();
     }
 
-    public PortfolioHistoryDTO getPortfolioHistory(String portfolioId, String userId, int days) {
-        try {
-            log.debug("Fetching portfolio history: {} for user: {}, days={}", portfolioId, userId, days);
-            Portfolio portfolio = portfolioRepository.findByIdAndUserId(portfolioId, userId)
-                    .orElseThrow(() -> new UnauthorizedException("Portfolio not found or access denied"));
-
-            BigDecimal usdToInr = exchangeRateClient.fetchUsdToInrRate();
-            List<PortfolioHistoryDTO.DailyValueDTO> history = new ArrayList<>();
-
-            for (int i = days - 1; i >= 0; i--) {
-                LocalDate date = LocalDate.now().minusDays(i);
-                LocalDateTime endOfDay = date.atTime(LocalTime.MAX);
-
-                BigDecimal dailyValueUsd = BigDecimal.ZERO;
-
-                for (Holding holding : portfolio.getHoldings()) {
-                    PriceSnapshot snap = priceSnapshotRepository
-                            .findTopByCoinIdAndFetchedAtBeforeOrderByFetchedAtDesc(holding.getCoinId(), endOfDay)
-                            .orElse(null);
-
-                    if (snap != null) {
-                        dailyValueUsd = dailyValueUsd.add(holding.getQuantity().multiply(snap.getPriceUsd()));
-                    }
-                }
-
-                history.add(PortfolioHistoryDTO.DailyValueDTO.builder()
-                        .date(date)
-                        .totalValueUsd(dailyValueUsd)
-                        .totalValueInr(dailyValueUsd.multiply(usdToInr))
-                        .build());
-            }
-
-            return PortfolioHistoryDTO.builder()
-                    .portfolioId(portfolioId)
-                    .portfolioName(portfolio.getName())
-                    .history(history)
-                    .build();
-        } catch (Exception ex) {
-            log.error("Error fetching portfolio history", ex);
-            throw ex;
-        }
+    private Portfolio find(String portfolioId, String userId) {
+        return portfolioRepo.findByIdAndUserId(portfolioId, userId)
+                .orElseThrow(() -> new PortfolioNotFoundException("Portfolio not found: " + portfolioId));
     }
 
-    public void fetchAndSaveSnapshots() {
-        try {
-            List<com.alpharedge.document.TrackedCoin> coins = trackedCoinRepository.findByIsActiveTrue();
-            log.info("Snapshot fetch triggered for {} coins (delegated to CoinService)", coins.size());
-        } catch (Exception ex) {
-            log.error("Error in fetchAndSaveSnapshots", ex);
-        }
+    private static BigDecimal round(BigDecimal v) {
+        return v.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal percent(BigDecimal part, BigDecimal whole) {
+        if (whole == null || whole.signum() == 0) return BigDecimal.ZERO.setScale(2);
+        return part.multiply(HUNDRED).divide(whole, 2, RoundingMode.HALF_UP);
     }
 }

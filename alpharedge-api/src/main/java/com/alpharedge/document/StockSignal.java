@@ -1,21 +1,30 @@
-package com.alpharedge.dto.response;
+package com.alpharedge.document;
 
-import com.alpharedge.document.CoinSignal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Technical indicators and the buy/hold/sell signal computed from daily closes. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CoinSignalDTO {
+@Document(collection = "stock_signals")
+public class StockSignal {
+
+    @Id
     private String id;
-    private String coinId;
+
+    @Indexed
+    private String stockId;
+
     private BigDecimal rsi;
     private BigDecimal macd;
     private BigDecimal macdSignal;
@@ -25,11 +34,17 @@ public class CoinSignalDTO {
     private BigDecimal bollingerUpper;
     private BigDecimal bollingerMiddle;
     private BigDecimal bollingerLower;
-    private CoinSignal.Signal signal;
-    private CoinSignal.SignalStrength strength;
+    private Signal signal;
+    private SignalStrength strength;
     private BigDecimal volatilityScore;
     private BigDecimal momentumScore;
     private String signalExplanation;
     private Integer riskScore;
-    private LocalDateTime computedAt;
+
+    @Builder.Default
+    private LocalDateTime computedAt = LocalDateTime.now();
+
+    public enum Signal { BUY, HOLD, SELL }
+
+    public enum SignalStrength { WEAK, MODERATE, STRONG }
 }

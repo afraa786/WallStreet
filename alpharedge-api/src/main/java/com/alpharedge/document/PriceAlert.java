@@ -16,15 +16,17 @@ import java.time.LocalDateTime;
 @Builder
 @Document(collection = "price_alerts")
 public class PriceAlert {
+
     @Id
     private String id;
 
     private String userId;
-    private String coinId;
-    private String coinName;
+    private String stockId;
+    private String stockName;
     private String symbol;
     private AlertType alertType;
-    private BigDecimal targetPriceUsd;
+    /** INR per share */
+    private BigDecimal targetPrice;
 
     @Builder.Default
     private Boolean isTriggered = false;
@@ -38,8 +40,5 @@ public class PriceAlert {
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    public enum AlertType {
-        PRICE_ABOVE,
-        PRICE_BELOW
-    }
+    public enum AlertType { PRICE_ABOVE, PRICE_BELOW }
 }

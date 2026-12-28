@@ -1,11 +1,9 @@
-package com.alpharedge.document;
+package com.alpharedge.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,12 +12,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Document(collection = "coin_signals")
-public class CoinSignal {
-    @Id
+public class StockSignalDTO {
     private String id;
-
-    private String coinId;
+    private String stockId;
     private BigDecimal rsi;
     private BigDecimal macd;
     private BigDecimal macdSignal;
@@ -29,25 +24,11 @@ public class CoinSignal {
     private BigDecimal bollingerUpper;
     private BigDecimal bollingerMiddle;
     private BigDecimal bollingerLower;
-    private Signal signal;
-    private SignalStrength strength;
+    private String signal;
+    private String strength;
     private BigDecimal volatilityScore;
     private BigDecimal momentumScore;
     private String signalExplanation;
     private Integer riskScore;
-
-    @Builder.Default
-    private LocalDateTime computedAt = LocalDateTime.now();
-
-    public enum Signal {
-        BUY,
-        HOLD,
-        SELL
-    }
-
-    public enum SignalStrength {
-        WEAK,
-        MODERATE,
-        STRONG
-    }
+    private LocalDateTime computedAt;
 }

@@ -12,14 +12,16 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class CompareDTO {
-    private String coinId;
+    private String stockId;
     private String symbol;
     private String name;
-    private BigDecimal priceUsd;
-    private BigDecimal priceChange24hPercent;
-    private BigDecimal marketCapUsd;
-    private BigDecimal volume24hUsd;
+    private BigDecimal price;
+    private BigDecimal changePercent;
+    private BigDecimal change1mPercent;
+    private BigDecimal week52High;
+    private BigDecimal week52Low;
     private BigDecimal rsi;
     private String signal;
     private BigDecimal momentumScore;
+    private Integer riskScore;
 }

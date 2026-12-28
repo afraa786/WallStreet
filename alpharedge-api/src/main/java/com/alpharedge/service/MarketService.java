@@ -1,138 +1,122 @@
 package com.alpharedge.service;
 
-import com.alpharedge.client.CoinGeckoClient;
+import com.alpharedge.config.CacheConfig;
 import com.alpharedge.document.PriceSnapshot;
-import com.alpharedge.dto.coingecko.CoinGeckoGlobalResponse;
-import com.alpharedge.dto.coingecko.CoinGeckoTrendingResponse;
-import com.alpharedge.dto.response.GlobalMarketDTO;
+import com.alpharedge.dto.response.IndexDTO;
+import com.alpharedge.dto.response.MarketMoversDTO;
+import com.alpharedge.dto.response.MoverDTO;
 import com.alpharedge.dto.response.PriceSnapshotDTO;
-import com.alpharedge.dto.response.TrendingDTO;
-import com.alpharedge.mapper.CoinMapper;
+import com.alpharedge.mapper.StockMapper;
+import com.alpharedge.market.ChartData;
+import com.alpharedge.market.StockSymbols;
+import com.alpharedge.market.YahooFinanceClient;
 import com.alpharedge.repository.PriceSnapshotRepository;
-import com.alpharedge.repository.TrackedCoinRepository;
+import com.alpharedge.repository.TrackedStockRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.Function;
 
+/** Index levels, today's movers and watchlist rankings. */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class MarketService {
 
-    private final CoinGeckoClient coinGeckoClient;
-    private final PriceSnapshotRepository priceSnapshotRepository;
-    private final TrackedCoinRepository trackedCoinRepository;
-    private final CoinMapper coinMapper;
-
-    @Autowired
-    public MarketService(CoinGeckoClient coinGeckoClient,
-                        PriceSnapshotRepository priceSnapshotRepository,
-                        TrackedCoinRepository trackedCoinRepository,
-                        CoinMapper coinMapper) {
-        this.coinGeckoClient = coinGeckoClient;
-        this.priceSnapshotRepository = priceSnapshotRepository;
-        this.trackedCoinRepository = trackedCoinRepository;
-        this.coinMapper = coinMapper;
+    /** Yahoo symbol -> display name */
+    static final Map<String, String> INDICES = new LinkedHashMap<>();
+    static {
+        INDICES.put("^NSEI", "NIFTY 50");
+        INDICES.put("^BSESN", "SENSEX");
+        INDICES.put("^NSEBANK", "BANK NIFTY");
+        INDICES.put("^CNXIT", "NIFTY IT");
     }
 
-    public GlobalMarketDTO getGlobalSummary() {
-        try {
-            log.debug("Fetching global market summary");
-            CoinGeckoGlobalResponse response = coinGeckoClient.fetchGlobal();
+    /** NIFTY 50 constituents, the universe for top gainers and losers. */
+    static final List<String> NIFTY_50 = List.of(
+            "ADANIENT", "ADANIPORTS", "APOLLOHOSP", "ASIANPAINT", "AXISBANK", "BAJAJ-AUTO", "BAJFINANCE",
+            "BAJAJFINSV", "BEL", "BHARTIARTL", "CIPLA", "COALINDIA", "DRREDDY", "EICHERMOT", "ETERNAL",
+            "GRASIM", "HCLTECH", "HDFCBANK", "HDFCLIFE", "HINDALCO", "HINDUNILVR", "ICICIBANK", "INDIGO",
+            "INFY", "ITC", "JIOFIN", "JSWSTEEL", "KOTAKBANK", "LT", "M&M", "MARUTI", "MAXHEALTH",
+            "NESTLEIND", "NTPC", "ONGC", "POWERGRID", "RELIANCE", "SBILIFE", "SBIN", "SHRIRAMFIN",
+            "SUNPHARMA", "TATACONSUM", "TMPV", "TATASTEEL", "TCS", "TECHM", "TITAN", "TRENT",
+            "ULTRACEMCO", "WIPRO");
 
-            if (response == null || response.getGlobalData() == null) {
-                log.warn("Empty response from global endpoint");
-                return GlobalMarketDTO.builder().build();
-            }
+    private static final int MOVERS_PER_SIDE = 5;
 
-            CoinGeckoGlobalResponse.GlobalData data = response.getGlobalData();
-            return GlobalMarketDTO.builder()
-                    .totalMarketCapUsd(data.getTotalMarketCap() != null ? data.getTotalMarketCap().getUsd() : null)
-                    .totalMarketCapInr(data.getTotalMarketCap() != null ? data.getTotalMarketCap().getInr() : null)
-                    .totalVolumeUsd(data.getTotalVolume() != null ? data.getTotalVolume().getUsd() : null)
-                    .totalVolumeInr(data.getTotalVolume() != null ? data.getTotalVolume().getInr() : null)
-                    .btcMarketCapPercent(data.getMarketCapPercentage() != null ? data.getMarketCapPercentage().getBtc() : null)
-                    .ethMarketCapPercent(data.getMarketCapPercentage() != null ? data.getMarketCapPercentage().getEth() : null)
-                    .activeCryptocurrencies(data.getActiveCryptocurrencies())
-                    .build();
-        } catch (Exception ex) {
-            log.error("Error fetching global market summary", ex);
-            return GlobalMarketDTO.builder().build();
-        }
+    private final YahooFinanceClient yahoo;
+    private final PriceSnapshotRepository snapshotRepo;
+    private final TrackedStockRepository trackedRepo;
+    private final StockMapper mapper;
+
+    @Cacheable(CacheConfig.INDICES)
+    public List<IndexDTO> getIndices() {
+        Map<String, ChartData> charts = yahoo.fetchCharts(new ArrayList<>(INDICES.keySet()), "5d", "1d");
+        return charts.values().stream()
+                .map(c -> IndexDTO.builder()
+                        .symbol(c.stockId())
+                        .name(INDICES.getOrDefault(c.stockId(), c.name()))
+                        .value(c.price())
+                        .change(c.change())
+                        .changePercent(c.changePercent())
+                        .dayHigh(c.dayHigh())
+                        .dayLow(c.dayLow())
+                        .build())
+                .toList();
     }
 
-    public List<TrendingDTO> getTrending() {
-        try {
-            log.debug("Fetching trending coins");
-            CoinGeckoTrendingResponse response = coinGeckoClient.fetchTrending();
-
-            if (response == null || response.getCoins() == null) {
-                log.warn("Empty response from trending endpoint");
-                return new ArrayList<>();
-            }
-
-            return response.getCoins().stream()
-                    .filter(coin -> coin != null && coin.getItem() != null)
-                    .map(coin -> TrendingDTO.builder()
-                            .coinId(coin.getItem().getCoinId())
-                            .name(coin.getItem().getName())
-                            .symbol(coin.getItem().getSymbol())
-                            .thumb(coin.getItem().getThumb())
-                            .marketCapRank(coin.getItem().getMarketCapRank())
-                            .build())
-                    .collect(Collectors.toList());
-        } catch (Exception ex) {
-            log.error("Error fetching trending coins", ex);
-            return new ArrayList<>();
-        }
+    @Cacheable(CacheConfig.MOVERS)
+    public MarketMoversDTO getMovers() {
+        List<String> ids = NIFTY_50.stream().map(StockSymbols::normalise).toList();
+        List<MoverDTO> all = yahoo.fetchCharts(ids, "5d", "1d").values().stream()
+                .map(c -> MoverDTO.builder()
+                        .stockId(c.stockId())
+                        .symbol(StockSymbols.ticker(c.stockId()))
+                        .name(c.name())
+                        .price(c.price())
+                        .change(c.change())
+                        .changePercent(c.changePercent())
+                        .build())
+                .sorted(Comparator.comparing(MoverDTO::getChangePercent).reversed())
+                .toList();
+        List<MoverDTO> gainers = all.stream().filter(m -> m.getChangePercent().signum() > 0)
+                .limit(MOVERS_PER_SIDE).toList();
+        List<MoverDTO> losers = all.reversed().stream().filter(m -> m.getChangePercent().signum() < 0)
+                .limit(MOVERS_PER_SIDE).toList();
+        return MarketMoversDTO.builder().gainers(gainers).losers(losers).asOf(LocalDateTime.now()).build();
     }
 
+    /** Watchlist stocks sorted by price, changePercent, change1w, change1m or volume. */
     public Page<PriceSnapshotDTO> getRankings(String sortBy, String order, Pageable pageable) {
-        try {
-            log.debug("Fetching rankings: sortBy={}, order={}", sortBy, order);
-            List<PriceSnapshot> allSnapshots = new ArrayList<>();
+        List<PriceSnapshot> latest = new ArrayList<>();
+        trackedRepo.findByIsActiveTrue().forEach(s ->
+                snapshotRepo.findTopByStockIdOrderByFetchedAtDesc(s.getStockId()).ifPresent(latest::add));
 
-            var trackedCoins = trackedCoinRepository.findByIsActiveTrue();
-            for (var coin : trackedCoins) {
-                var snapshot = priceSnapshotRepository.findTopByCoinIdOrderByFetchedAtDesc(coin.getCoinId());
-                snapshot.ifPresent(allSnapshots::add);
-            }
+        Comparator<PriceSnapshot> cmp = comparator(sortBy);
+        if ("desc".equalsIgnoreCase(order)) cmp = cmp.reversed();
+        List<PriceSnapshotDTO> sorted = latest.stream().sorted(cmp).map(mapper::toDTO).toList();
 
-            Comparator<PriceSnapshot> comparator = getComparator(sortBy);
-            if ("desc".equalsIgnoreCase(order)) {
-                comparator = comparator.reversed();
-            }
-
-            List<PriceSnapshotDTO> sorted = allSnapshots.stream()
-                    .sorted(comparator)
-                    .map(coinMapper::toDTO)
-                    .collect(Collectors.toList());
-
-            int start = (int) pageable.getOffset();
-            int end = Math.min(start + pageable.getPageSize(), sorted.size());
-            List<PriceSnapshotDTO> pageContent = sorted.subList(start, end);
-
-            return new PageImpl<>(pageContent, pageable, sorted.size());
-        } catch (Exception ex) {
-            log.error("Error fetching rankings", ex);
-            return Page.empty(pageable);
-        }
+        int start = (int) Math.min(pageable.getOffset(), sorted.size());
+        int end = Math.min(start + pageable.getPageSize(), sorted.size());
+        return new PageImpl<>(sorted.subList(start, end), pageable, sorted.size());
     }
 
-    private Comparator<PriceSnapshot> getComparator(String sortBy) {
-        return switch (sortBy != null ? sortBy.toLowerCase() : "marketCap") {
-            case "price" -> Comparator.comparing(p -> p.getPriceUsd() != null ? p.getPriceUsd() : java.math.BigDecimal.ZERO);
-            case "pricechange24h" -> Comparator.comparing(p -> p.getPriceChange24hPercent() != null ? p.getPriceChange24hPercent() : java.math.BigDecimal.ZERO);
-            case "pricechange7d" -> Comparator.comparing(p -> p.getPriceChange7dPercent() != null ? p.getPriceChange7dPercent() : java.math.BigDecimal.ZERO);
-            case "volume24h" -> Comparator.comparing(p -> p.getVolume24hUsd() != null ? p.getVolume24hUsd() : java.math.BigDecimal.ZERO);
-            default -> Comparator.comparing(p -> p.getMarketCapUsd() != null ? p.getMarketCapUsd() : java.math.BigDecimal.ZERO);
+    private static Comparator<PriceSnapshot> comparator(String sortBy) {
+        Function<PriceSnapshot, BigDecimal> key = switch (sortBy == null ? "" : sortBy.toLowerCase(Locale.ROOT)) {
+            case "price" -> PriceSnapshot::getPrice;
+            case "change1w" -> PriceSnapshot::getChange1wPercent;
+            case "change1m" -> PriceSnapshot::getChange1mPercent;
+            case "volume" -> p -> p.getVolume() == null ? null : BigDecimal.valueOf(p.getVolume());
+            default -> PriceSnapshot::getChangePercent;
         };
+        return Comparator.comparing(p -> Objects.requireNonNullElse(key.apply(p), BigDecimal.ZERO));
     }
 }

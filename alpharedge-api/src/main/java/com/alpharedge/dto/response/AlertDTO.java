@@ -1,6 +1,5 @@
 package com.alpharedge.dto.response;
 
-import com.alpharedge.document.PriceAlert;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,11 +15,11 @@ import java.time.LocalDateTime;
 public class AlertDTO {
     private String id;
     private String userId;
-    private String coinId;
-    private String coinName;
+    private String stockId;
+    private String stockName;
     private String symbol;
-    private PriceAlert.AlertType alertType;
-    private BigDecimal targetPriceUsd;
+    private String alertType;
+    private BigDecimal targetPrice;
     private Boolean isTriggered;
     private Boolean isActive;
     private LocalDateTime triggeredAt;

@@ -5,20 +5,21 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** A stock on the watchlist, with its latest quote and signal when available. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CoinDetailDTO {
+public class TrackedStockDTO {
     private String id;
-    private String coinId;
+    private String stockId;
     private String symbol;
     private String name;
+    private String exchange;
     private Boolean isActive;
-    private PriceSnapshotDTO priceSnapshot;
-    private CoinSignalDTO signal;
     private LocalDateTime createdAt;
+    private PriceSnapshotDTO priceSnapshot;
+    private StockSignalDTO signal;
 }

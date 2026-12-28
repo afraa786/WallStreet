@@ -10,11 +10,8 @@ import java.util.Optional;
 
 @Repository
 public interface PriceSnapshotRepository extends MongoRepository<PriceSnapshot, String> {
-    Optional<PriceSnapshot> findTopByCoinIdOrderByFetchedAtDesc(String coinId);
 
-    List<PriceSnapshot> findByCoinIdAndFetchedAtAfterOrderByFetchedAtDesc(
-            String coinId, LocalDateTime after);
+    Optional<PriceSnapshot> findTopByStockIdOrderByFetchedAtDesc(String stockId);
 
-    Optional<PriceSnapshot> findTopByCoinIdAndFetchedAtBeforeOrderByFetchedAtDesc(
-            String coinId, LocalDateTime before);
+    List<PriceSnapshot> findByStockIdAndFetchedAtAfterOrderByFetchedAtDesc(String stockId, LocalDateTime after);
 }

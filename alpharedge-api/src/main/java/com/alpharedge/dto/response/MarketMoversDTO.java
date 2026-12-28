@@ -5,16 +5,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
+/** Biggest gainers and losers among NIFTY 50 stocks today. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CoinPriceDTO {
-    private String coinId;
-    private BigDecimal priceUSD;
-    private BigDecimal priceINR;
-    private LocalDateTime lastUpdated;
+public class MarketMoversDTO {
+    private List<MoverDTO> gainers;
+    private List<MoverDTO> losers;
+    private LocalDateTime asOf;
 }
