@@ -35,6 +35,8 @@ WallStreet analyzes **financial news, social sentiment and market data** to deli
 |---|---|
 | **Backend** (`alphaedge-api`) | Java, Spring Boot, MongoDB, Maven, MapStruct, Caffeine (caching), Lombok |
 | **Frontend** (`alphaedge_flutter`) | Flutter, Dart, Riverpod, Dio, GoRouter, fl_chart, Google Fonts, Shared Preferences, Shimmer, Intl |
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/a4e6b946-7d13-4288-9244-98347ab32fcc" />
+
 
 ## Run locally
 
@@ -60,6 +62,7 @@ curl http://localhost:8080/api/insights   # CONFIRM: real endpoint
 ## Releases
 
 Latest: **v1.3.0**. See the [Releases](../../releases) page for the changelog.
+[Live Link](https://wall-street-pi.vercel.app/)
 
 ## 👥 Contributors
 
